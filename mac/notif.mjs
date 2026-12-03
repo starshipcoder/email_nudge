@@ -49,10 +49,13 @@ export async function envoyerNtfy({ titre, texte, priorite = 'default', tags = '
   return r.ok ? { envoye: true } : { envoye: false, raison: `ntfy ${r.status}` };
 }
 
-// Ce qui est nouveau depuis la passe d'avant : les actions à relire et les réponses non lues jamais vues, et une passe
-// qui échoue (une seule notification par suite d'échecs). Au démarrage, ce qui est déjà là ne sonne pas.
+// Ce qui est nouveau depuis la passe d'avant : les actions à relire et les réponses non lues jamais vues, et des passes
+// qui échouent (une seule notification par suite d'échecs). Au démarrage, ce qui est déjà là ne sonne pas.
+// Une passe ratée seule se tait : le 03/12, deux coupures réseau d'un instant ont sonné (fondateur : « tu me spam »).
+// La deuxième de suite, une heure plus tard, est une vraie panne.
+export const ECHECS_AVANT_ALERTE = 2;
 export function veilleur({ envoyer = envoyerNtfy } = {}) {
-  let vuesActions = null; let vuesReponses = null; let vuesOrphelines = null; let enEchec = false;
+  let vuesActions = null; let vuesReponses = null; let vuesOrphelines = null; let echecs = 0;
   return async ({ actions = [], reponses = [], orphelines = null, echec = null, actif = true }) => {
     const nouvelles = vuesActions ? actions.filter((a) => !vuesActions.has(a.id)) : [];
     const nouvellesRep = vuesReponses ? reponses.filter((m) => !vuesReponses.has(m.id)) : [];
@@ -62,9 +65,9 @@ export function veilleur({ envoyer = envoyerNtfy } = {}) {
     vuesReponses = new Set(reponses.map((m) => m.id));
     if (orphelines) vuesOrphelines = new Set(orphelines.map((o) => o.id));
     const envoyes = [];
-    if (!actif) { enEchec = Boolean(echec); return envoyes; }
-    if (echec && !enEchec) envoyes.push(await envoyer({ titre: 'Iris CRM : problème', texte: echec, priorite: 'high', tags: 'warning' }));
-    enEchec = Boolean(echec);
+    echecs = echec ? echecs + 1 : 0;
+    if (!actif) return envoyes;
+    if (echecs === ECHECS_AVANT_ALERTE) envoyes.push(await envoyer({ titre: 'Iris CRM : problème', texte: echec, priorite: 'high', tags: 'warning' }));
     if (nouvelles.length) envoyes.push(await envoyer({ titre: 'Iris CRM', texte: texteActions(nouvelles) }));
     if (nouvellesOrph.length) envoyes.push(await envoyer({ titre: 'Iris CRM : annulation sans inscrit', texte: texteOrphelines(nouvellesOrph), tags: 'ghost' }));
     if (nouvellesRep.length) envoyes.push(await envoyer({ titre: 'Iris CRM : réponse', texte: texteReponses(nouvellesRep.length), priorite: 'high', tags: 'speech_balloon' }));

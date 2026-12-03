@@ -37,9 +37,16 @@ test('le veilleur : rien au démarrage, puis seulement le nouveau ; une suite d�
   assert.equal(envois.length, 0);
   await v({ actions: [{ id: 'a' }, { id: 'b', type: 'essai_annule', langue: 'en' }], reponses: [{ id: 'm1' }, { id: 'm2' }] });
   assert.deepEqual(envois.map((m) => m.texte), ['1 action à relire : essai annulé (en)', '1 réponse reçue, à lire dans Iris CRM']);
+  const alertes = () => envois.filter((m) => m.priorite === 'high' && /échoué/.test(m.texte)).length;
+  // Une passe ratée seule (une coupure réseau) se tait ; la deuxième de suite sonne, une fois pour toute la suite.
+  await v({ actions: [], reponses: [], echec: 'la passe a échoué' });
+  assert.equal(alertes(), 0);
+  await v({ actions: [], reponses: [] });
+  await v({ actions: [], reponses: [], echec: 'la passe a échoué' });
+  assert.equal(alertes(), 0);
   await v({ actions: [], reponses: [], echec: 'la passe a échoué' });
   await v({ actions: [], reponses: [], echec: 'la passe a échoué' });
-  assert.equal(envois.filter((m) => m.priorite === 'high' && /échoué/.test(m.texte)).length, 1);
+  assert.equal(alertes(), 1);
   await v({ actions: [{ id: 'c', type: 'essai_annule' }], reponses: [], actif: false });
   assert.equal(envois.length, 3);
 });
