@@ -56,14 +56,14 @@ Se algo não estiver bem, basta uma mensagem curta.
   // toujours, mais ne part qu'une fois la bienvenue sortie de l'essai par le fondateur (INT-EW-94), après son oui sur ce texte.
   bienvenue: {
     // EW-71 (04/12) : une seule action, le guide « vos premiers clients » (le trou de l'activation est l'ajout des
-    // clients, hephaistos T1895) ; en fin, une question de fait sur le même but, où est la liste de clients, à laquelle le fondateur répond par le bon lien (le fondateur, 04/12 : une campagne sert un seul objectif ; la question de l'installation est retirée). Le guide existe en français et en
+    // clients, hephaistos T1895) ; en fin, une aide offerte, pas de question : l'e-mail apporte de la valeur, il ne sonde pas (le fondateur, 04/12 : une campagne sert un seul objectif ; la question de l'installation est retirée). Le guide existe en français et en
     // anglais : les autres langues mènent à l'anglais et le disent.
     fr: ['Vos premiers clients dans Easy Way', `Bonjour,
 
 Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 https://www.easyway-planner.com/premiers-clients?lang=fr
 
-Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 
 {{signature}}`],
     en: ['Your first customers in Easy Way', `Hello,
@@ -71,7 +71,7 @@ Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez e
 Thank you for installing Easy Way. A route starts with your customers: you can add them from your phone contacts, an Excel file, an export from your CRM or a pasted list of addresses. I'll show you how here:
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-Where are your customers today: phone, Excel, CRM, notebook? Reply in one word and I'll send you the simplest way to get them into the app.
+If you get stuck, just reply to this email and I'll help you.
 
 {{signature}}`],
     de: ['Ihre ersten Kunden in Easy Way', `Hallo,
@@ -79,7 +79,7 @@ Where are your customers today: phone, Excel, CRM, notebook? Reply in one word a
 vielen Dank, dass Sie Easy Way installiert haben. Eine Tour beginnt mit Ihren Kunden: Sie können sie aus Ihren Handy-Kontakten, einer Excel-Datei, einem Export aus Ihrem CRM oder einer eingefügten Adressliste hinzufügen. Hier zeige ich Ihnen, wie das geht (auf Englisch):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-Wo sind Ihre Kunden heute: Handy, Excel, CRM, Notizbuch? Antworten Sie mit einem Wort, und ich schicke Ihnen den einfachsten Weg, sie in die App zu bringen.
+Wenn Sie nicht weiterkommen, antworten Sie einfach auf diese E-Mail, ich helfe Ihnen gern.
 
 {{signature}}`],
     es: ['Sus primeros clientes en Easy Way', `Hola:
@@ -87,7 +87,7 @@ Wo sind Ihre Kunden heute: Handy, Excel, CRM, Notizbuch? Antworten Sie mit einem
 Gracias por instalar Easy Way. Una ruta empieza por sus clientes: puede añadirlos desde los contactos del teléfono, un archivo de Excel, una exportación de su CRM o una lista de direcciones pegada. Aquí le muestro cómo (en inglés):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-¿Dónde tiene hoy a sus clientes: teléfono, Excel, CRM, libreta? Respóndame con una palabra y le envío la forma más sencilla de pasarlos a la app.
+Si se atasca, responda a este correo y le ayudo.
 
 {{signature}}`],
     it: ['I suoi primi clienti in Easy Way', `Buongiorno,
@@ -95,7 +95,7 @@ https://www.easyway-planner.com/premiers-clients?lang=en
 Grazie per aver installato Easy Way. Un giro di visite inizia dai suoi clienti: può aggiungerli dai contatti del telefono, da un file Excel, da un'esportazione del suo CRM o incollando un elenco di indirizzi. Qui le mostro come (in inglese):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-Dove sono oggi i suoi clienti: telefono, Excel, CRM, agenda? Mi risponda con una parola e le mando il modo più semplice per inserirli nell'app.
+Se si blocca, risponda pure a questa e-mail: la aiuto io.
 
 {{signature}}`],
     pt: ['Os seus primeiros clientes no Easy Way', `Olá,
@@ -103,7 +103,7 @@ Dove sono oggi i suoi clienti: telefono, Excel, CRM, agenda? Mi risponda con una
 Obrigado por instalar o Easy Way. Uma rota começa pelos seus clientes: pode adicioná-los a partir dos contactos do telefone, de um ficheiro Excel, de uma exportação do seu CRM ou colando uma lista de moradas. Aqui mostro-lhe como fazer isso (em inglês):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-Onde estão hoje os seus clientes: telemóvel, Excel, CRM, caderno? Responda numa palavra e envio-lhe a forma mais simples de os pôr na app.
+Se tiver alguma dificuldade, basta responder a este e-mail e eu ajudo.
 
 {{signature}}`],
   },

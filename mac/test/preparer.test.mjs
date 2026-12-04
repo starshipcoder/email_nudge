@@ -246,7 +246,8 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   assert.equal(fr.statut, 'prete');
   assert.equal(fr.sujet, 'Vos premiers clients dans Easy Way');
   assert.match(fr.corps, /premiers-clients\?lang=fr/);
-  assert.match(fr.corps, /Vos clients sont où aujourd'hui/);
+  assert.match(fr.corps, /je vous aide/);
+  assert.doesNotMatch(fr.corps, /\?\n/);
   assert.match(fr.corps, /Prénom, créateur/);
   assert.doesNotMatch(fr.corps, /STOP/);
   const de = actions.find((a) => a.user_id === 'bob@exemple.com');

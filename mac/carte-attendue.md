@@ -57,7 +57,7 @@ Exemple : scénario « Essai iOS utilisé, puis payé ».
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -383,7 +383,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -455,7 +455,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -503,7 +503,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -964,7 +964,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1069,7 +1069,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1129,7 +1129,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1337,7 +1337,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1464,7 +1464,7 @@ Langue de la personne : français, d'après l'app.
 > Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
+> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
 >
 > Harold
 
