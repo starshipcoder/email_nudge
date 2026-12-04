@@ -14,6 +14,10 @@ export const FILTRES_CAMPAGNE = {
   payants: (l) => l.etat === 'payant',
   essais: (l) => l.etat === 'essai',
   actifs_30j: (l, t) => ['payant', 'essai'].includes(l.etat) || Boolean(l.dernier_signe && t - new Date(l.dernier_signe).getTime() <= 30 * JOUR),
+  // Les dix conversations (stratégie, 04/12) : les commerciaux arrivés depuis 6 mois qui paient ou sont restés.
+  commerciaux_recents: (l, t) => ['SalesRep', 'SalesManager'].includes(l.role)
+    && Boolean(l.inscrit_le && t - new Date(l.inscrit_le).getTime() <= 183 * JOUR)
+    && (l.etat === 'payant' || Boolean(l.dernier_signe && t - new Date(l.dernier_signe).getTime() <= 30 * JOUR)),
 };
 
 const estTest = (nom) => /^TEST\b/.test(nom);
@@ -29,7 +33,7 @@ function rendreTexte(texte, signature) {
 export function verifierCampagne(brut) {
   const nom = String(brut.nom ?? '').trim();
   if (!nom || nom.length > 80) throw new Error('Le nom fait de 1 à 80 caractères.');
-  if (!(brut.filtre in FILTRES_CAMPAGNE)) throw new Error('Choisir un filtre : payants, essais ou actifs sur 30 jours.');
+  if (!(brut.filtre in FILTRES_CAMPAGNE)) throw new Error('Choisir un filtre : payants, essais, actifs sur 30 jours ou commerciaux récents.');
   if (!['fr', 'en'].includes(brut.langue)) throw new Error('Choisir la langue du texte : fr ou en.');
   const sujet = String(brut.sujet ?? '').trim();
   const corps = String(brut.corps ?? '');

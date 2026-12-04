@@ -189,3 +189,19 @@ test('une campagne ne se prépare ni ne part sans son hypothèse, sa mesure, son
   const test = await c.creer(BRUT);
   assert.deepEqual(await c.preparer(test), { membres: 3 }, 'TEST : dispensée');
 });
+
+test('les commerciaux récents qui paient ou sont restés : commercial ou directeur commercial, inscrit depuis 6 mois, payant ou actif sur 30 jours (dix conversations, 04/12)', async () => {
+  const vieux = jours(-400).toISOString();
+  const neuf = jours(-60).toISOString();
+  const users = [
+    { id: 'p@exemple.fr', locale: 'fr', role: 'SalesRep', created_at: neuf, subscription_active: true, plan: 'monthly' },
+    { id: 'r@exemple.fr', locale: 'fr', role: 'SalesManager', created_at: neuf, last_action_at: recent },
+    { id: 'l@exemple.fr', locale: 'fr', role: 'DeliveryDriver', created_at: neuf, subscription_active: true, plan: 'monthly' },
+    { id: 'v@exemple.fr', locale: 'fr', role: 'SalesRep', created_at: vieux, subscription_active: true, plan: 'annual' },
+    { id: 'x@exemple.fr', locale: 'fr', role: 'SalesRep', created_at: neuf, last_action_at: jours(-45).toISOString() },
+  ];
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const c = campagnes(db, { porte: null, maintenant: () => T0 });
+  const id = await c.creer({ ...BRUT, nom: 'Dix conversations', filtre: 'commerciaux_recents' });
+  assert.deepEqual((await c.apercu(id)).ids, ['p@exemple.fr', 'r@exemple.fr']);
+});
