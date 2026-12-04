@@ -39,10 +39,10 @@ test('corriger un prénom écrit le seul champ first_name et le journal, sans e-
   assert.throws(() => nettoyerPrenom('x'.repeat(61)), /60/);
 });
 
-test('au premier lancement, les envois sont coupés et à blanc, et la bienvenue en essai (INT-EW-94)', async () => {
+test('au premier lancement, les envois sont coupés et à blanc, la bienvenue en essai (INT-EW-94), l’envoi automatique éteint', async () => {
   const db = baseEnMemoire();
   const s = suivi(db);
-  assert.deepEqual(await s.reglages(), { envois_coupes: true, a_blanc: true, notif_telephone: true, en_essai: ['bienvenue'] });
+  assert.deepEqual(await s.reglages(), { envois_coupes: true, a_blanc: true, notif_telephone: true, envoi_auto: false, en_essai: ['bienvenue'] });
   assert.deepEqual((await s.changerReglage('en_essai', { type: 'resiliation', essai: true })).en_essai, ['bienvenue', 'resiliation']);
   assert.deepEqual((await s.changerReglage('en_essai', { type: 'bienvenue', essai: false })).en_essai, ['resiliation']);
   await assert.rejects(() => s.changerReglage('en_essai', { type: 'campagne', essai: true }), /inconnue/);

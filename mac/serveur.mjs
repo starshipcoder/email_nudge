@@ -13,6 +13,7 @@ import { campagnes } from './campagnes.mjs';
 import { bugs, retoursSentry } from './bugs.mjs';
 import { versionsEnVente } from './versions.mjs';
 import { dossierDe, fermerSources, ouvrirSources, resumer } from './dossier.mjs';
+import { envoisAuto } from './auto.mjs';
 import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
 import { direSource, langueDePersonne } from './langues.mjs';
 import { ligneGestesDHier, veilleur, veilleurGestes } from './notif.mjs';
@@ -330,6 +331,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         if (actif !== false && l.plaintes.length) await envoyerNtfy({ titre: 'Iris CRM : plainte', texte: `${l.plaintes.length} plainte(s) pour courrier indésirable : la personne est désinscrite. À lire dans le journal.`, priorite: 'high', tags: 'rotating_light' }).catch(() => {});
         if (actif !== false && l.rebonds.length) await envoyerNtfy({ titre: 'Iris CRM : rebond', texte: `${l.rebonds.length} e-mail(s) rebondi(s) : l'adresse ne reçoit pas, plus d'envoi.`, tags: 'leftwards_arrow_with_hook' }).catch(() => {});
       } catch (e) { problemes.push(`retours de Resend : ${e.message}`); }
+      // L'envoi automatique (04/12), de 8 h à 20 h à Paris : les e-mails automatiques prêts partent par la porte.
+      try {
+        const heure = Number(new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+        if (heure >= 8 && heure < 20) {
+          r.auto = await envoisAuto({ db, livraison: r.livraison ?? null,
+            envoyer: (a) => (a.type === 'campagne_relance' ? camp.envoyerUne(a.id) : porte.envoyerAction(a.id)) });
+          if (r.auto.coupe) await envoyerNtfy({ titre: 'Iris CRM : envoi automatique coupé', texte: r.auto.coupe, priorite: 'high', tags: 'rotating_light' }).catch(() => {});
+        }
+      } catch (e) { r.auto = `erreur : ${e.message}`; problemes.push(`envoi automatique : ${e.message}`); }
       // La demande d'avis (EW-56) : revenue dans l'app depuis le « bug corrigé », d'après la base Mixpanel du Mac.
       try {
         const sources = await ouvrirSources();

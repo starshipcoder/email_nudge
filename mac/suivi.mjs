@@ -7,7 +7,8 @@ export const CHAMPS_USERS = ['first_name', 'phone_number', 'locale', 'role', 'ne
 // notif_telephone : les notifications ntfy (INT-EW-72), ouvertes par défaut.
 // en_essai : les sortes d'e-mail automatiques qui ne partent pas aux utilisateurs (INT-EW-94, sortes.mjs) ; la
 // bienvenue l'est par défaut, tant que le fondateur n'a pas dit oui à son texte.
-export const REGLAGES_PAR_DEFAUT = { envois_coupes: true, a_blanc: true, notif_telephone: true, en_essai: EN_ESSAI_PAR_DEFAUT };
+// envoi_auto (04/12) : les e-mails automatiques prêts partent seuls à chaque passe, de 8 h à 20 h (auto.mjs).
+export const REGLAGES_PAR_DEFAUT = { envois_coupes: true, a_blanc: true, notif_telephone: true, envoi_auto: false, en_essai: EN_ESSAI_PAR_DEFAUT };
 
 export function etat(u) {
   if (u.subscription_active && u.plan && u.plan !== 'trial') return 'payant';

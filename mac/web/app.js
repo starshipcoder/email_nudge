@@ -288,6 +288,8 @@ async function reglages() {
     <div class="carte"><h2>Envois</h2>
       <p>${r.envois_coupes ? 'Tous les envois sont <strong>coupés</strong>.' : 'Les envois sont ouverts.'}</p>
       <div class="outils"><button id="coupe" class="${r.envois_coupes ? '' : 'danger'}">${r.envois_coupes ? 'Rétablir les envois' : 'Couper tous les envois'}</button></div></div>
+    <div class="carte"><h2>Envoi automatique</h2><p>${r.envoi_auto ? 'Allumé : de 8 h à 20 h, chaque passe envoie seule les e-mails automatiques prêts (pas les campagnes, ni les demandes d’avis, ni ce qui est à vérifier). Une plainte ou trois rebonds l’éteignent.' : `Éteint : les e-mails automatiques attendent ton clic dans Aujourd’hui.${r.envoi_auto_coupe ? ` Coupé seul : ${echapper(r.envoi_auto_coupe)}.` : ''}`}</p>
+      <div class="outils"><button id="auto">${r.envoi_auto ? 'Éteindre l’envoi automatique' : 'Allumer l’envoi automatique'}</button></div></div>
     <div class="carte"><h2>Mode à blanc</h2><p>${r.a_blanc ? 'À blanc : tout se passe comme un envoi, sauf l’envoi lui-même.' : 'Les envois partent vraiment.'}</p>
       <div class="outils"><button id="blanc">${r.a_blanc ? 'Passer en envois réels' : 'Repasser à blanc'}</button></div></div>
     <div class="carte"><h2>Notifications sur le téléphone</h2><p>${r.notif_telephone === false ? 'Coupées.' : 'Ouvertes : une action à relire, une réponse ou une passe en échec sonnent par ntfy, sans aucune adresse ni nom.'}</p>
@@ -318,6 +320,7 @@ async function reglages() {
     if (r.envois_coupes && !confirme) { confirme = true; coupe.textContent = 'Confirmer : rétablir les envois'; return; }
     await api('reglages', { cle: 'envois_coupes', valeur: !r.envois_coupes }); await bandeau(); reglages();
   });
+  document.getElementById('auto').addEventListener('click', async () => { await api('reglages', { cle: 'envoi_auto', valeur: !r.envoi_auto }); reglages(); });
   document.getElementById('notif').addEventListener('click', async () => { await api('reglages', { cle: 'notif_telephone', valeur: r.notif_telephone === false }); reglages(); });
   // Un clic à la fois : les boutons se grisent pendant l'appel, deux changements ne s'écrasent pas.
   vue.querySelectorAll('[data-sorte]').forEach((b) => b.addEventListener('click', async () => { vue.querySelectorAll('[data-sorte]').forEach((x) => { x.disabled = true; }); try { await api('reglages', { cle: 'en_essai', valeur: { type: b.dataset.sorte, essai: b.dataset.essai === '1' } }); } catch (e) { alert(`Le changement n’a pas pris : ${e.message}`); } finally { reglages(); } }));
