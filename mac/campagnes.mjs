@@ -21,10 +21,17 @@ export const FILTRES_CAMPAGNE = {
   // Les commerciaux qui se servent vraiment de l'app (04/12) : la fiche Firebase ne le dit pas (son dernier signe est
   // souvent l'inscription, ses compteurs sont vides) ; l'usage vient de Mixpanel, par usageDe.
   commerciaux_actifs: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc),
+  actifs_mixpanel: (l) => Boolean(l.rc),
+  commerciaux_partis_essai: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc),
 };
 // Les filtres qui demandent l'usage de Mixpanel : 2 jours actifs sur les 4 dernières semaines, ou payant et actif.
 const FILTRES_USAGE = {
   commerciaux_actifs: (u) => Boolean(u) && (u.jours_4_semaines >= 2 || (u.payeur && u.jours_4_semaines >= 1)),
+  // Tous métiers : au moins un jour actif sur 4 semaines, ou payant (la fiche Firebase sous-compte les deux).
+  actifs_mixpanel: (u) => Boolean(u) && (u.jours_4_semaines >= 1 || u.payeur),
+  // La seconde vague des dix conversations : un essai depuis 6 mois, pas payant, plus aucun jour actif sur 4 semaines.
+  commerciaux_partis_essai: (u, t) => Boolean(u?.essai_le) && !u.payeur && u.jours_4_semaines === 0
+    && t - new Date(`${u.essai_le}T12:00:00Z`).getTime() <= 183 * JOUR,
 };
 
 const estTest = (nom) => /^TEST\b/.test(nom);
@@ -40,7 +47,7 @@ function rendreTexte(texte, signature) {
 export function verifierCampagne(brut) {
   const nom = String(brut.nom ?? '').trim();
   if (!nom || nom.length > 80) throw new Error('Le nom fait de 1 à 80 caractères.');
-  if (!(brut.filtre in FILTRES_CAMPAGNE)) throw new Error('Choisir un filtre : payants, essais, actifs sur 30 jours, commerciaux récents ou commerciaux actifs.');
+  if (!(brut.filtre in FILTRES_CAMPAGNE)) throw new Error('Choisir un filtre de la liste.');
   if (!['fr', 'en'].includes(brut.langue)) throw new Error('Choisir la langue du texte : fr ou en.');
   const sujet = String(brut.sujet ?? '').trim();
   const corps = String(brut.corps ?? '');
@@ -90,7 +97,7 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
     if (FILTRES_USAGE[c.filtre]) {
       if (!usageDe) throw new Error('Ce filtre lit l’usage dans Mixpanel, absent ici.');
       const usage = await usageDe(lignes.map((l) => l.rc));
-      lignes = lignes.filter((l) => FILTRES_USAGE[c.filtre](usage.get(l.rc)));
+      lignes = lignes.filter((l) => FILTRES_USAGE[c.filtre](usage.get(l.rc), t));
     }
     return lignes.map((l) => l.id).sort();
   }

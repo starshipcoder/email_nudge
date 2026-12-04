@@ -131,7 +131,7 @@ export async function usageDe(rcs, maintenant = new Date()) {
     if (!sources.mixpanel) throw new Error('Base Mixpanel absente.');
     return new Map(rcs.map((rc) => {
       const d = dossierDe({ rc, sources, maintenant });
-      return [rc, { jours_4_semaines: d.usage.semaines.slice(-4).reduce((a, b) => a + b, 0), payeur: Boolean(d.abonnement.premier_paiement) && !d.abonnement.resilie_le }];
+      return [rc, { jours_4_semaines: d.usage.semaines.slice(-4).reduce((a, b) => a + b, 0), payeur: Boolean(d.abonnement.premier_paiement) && !d.abonnement.resilie_le, essai_le: d.abonnement.essai_le }];
     }));
   } finally { fermerSources(sources); }
 }

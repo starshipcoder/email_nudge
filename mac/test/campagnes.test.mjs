@@ -222,3 +222,26 @@ test('les commerciaux qui se servent vraiment de l’app, d’après Mixpanel : 
   const sans = campagnes(db, { porte: null, maintenant: () => T0 });
   await assert.rejects(() => sans.apercu(id), /Mixpanel/);
 });
+
+test('les actifs selon Mixpanel, tous métiers, et les commerciaux partis après un essai de moins de 6 mois (04/12)', async () => {
+  const users = [
+    { id: 'a@exemple.fr', locale: 'fr', role: 'delivery', revenuecat_id: 'ra' },
+    { id: 'b@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'rb' },
+    { id: 'c@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'rc' },
+    { id: 'd@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'rd' },
+    { id: 'e@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 're' },
+  ];
+  const usage = {
+    ra: { jours_4_semaines: 1, payeur: false, essai_le: null },
+    rb: { jours_4_semaines: 0, payeur: false, essai_le: '2026-10-01' },
+    rc: { jours_4_semaines: 0, payeur: false, essai_le: '2026-03-01' },
+    rd: { jours_4_semaines: 0, payeur: true, essai_le: '2026-10-01' },
+    re: { jours_4_semaines: 3, payeur: false, essai_le: '2026-11-01' },
+  };
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const c = campagnes(db, { porte: null, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, usage[rc] ?? null])) });
+  const actifs = await c.creer({ ...BRUT, nom: 'Actifs', filtre: 'actifs_mixpanel' });
+  assert.deepEqual((await c.apercu(actifs)).ids, ['a@exemple.fr', 'd@exemple.fr', 'e@exemple.fr']);
+  const partis = await c.creer({ ...BRUT, nom: 'Partis', filtre: 'commerciaux_partis_essai' });
+  assert.deepEqual((await c.apercu(partis)).ids, ['b@exemple.fr']);
+});
