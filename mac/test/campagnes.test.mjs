@@ -205,3 +205,20 @@ test('les commerciaux récents qui paient ou sont restés : commercial ou direct
   const id = await c.creer({ ...BRUT, nom: 'Dix conversations', filtre: 'commerciaux_recents' });
   assert.deepEqual((await c.apercu(id)).ids, ['p@exemple.fr', 'r@exemple.fr']);
 });
+
+test('les commerciaux qui se servent vraiment de l’app, d’après Mixpanel : 2 jours actifs sur 4 semaines, ou payant actif (04/12)', async () => {
+  const users = [
+    { id: 'a@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'ra' },
+    { id: 'p@exemple.fr', locale: 'fr', role: 'sales_director', revenuecat_id: 'rp' },
+    { id: 'n@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'rn' },
+    { id: 'l@exemple.fr', locale: 'fr', role: 'delivery', revenuecat_id: 'rl' },
+    { id: 's@exemple.fr', locale: 'fr', role: 'field_sales' },
+  ];
+  const usage = { ra: { jours_4_semaines: 3, payeur: false }, rp: { jours_4_semaines: 1, payeur: true }, rn: { jours_4_semaines: 1, payeur: false }, rl: { jours_4_semaines: 9, payeur: true } };
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const c = campagnes(db, { porte: null, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, usage[rc] ?? null])) });
+  const id = await c.creer({ ...BRUT, nom: 'Commerciaux actifs', filtre: 'commerciaux_actifs' });
+  assert.deepEqual((await c.apercu(id)).ids, ['a@exemple.fr', 'p@exemple.fr']);
+  const sans = campagnes(db, { porte: null, maintenant: () => T0 });
+  await assert.rejects(() => sans.apercu(id), /Mixpanel/);
+});

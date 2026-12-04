@@ -123,6 +123,19 @@ export async function lireDossier(user) {
   try { return sources.mixpanel ? dossierDe({ rc: user.revenuecat_id, sources, maintenant: new Date(), user }) : null; } finally { fermerSources(sources); }
 }
 
+// L'usage de chaque abonné d'après Mixpanel, pour les filtres de campagne qui en ont besoin : jours actifs sur les
+// 4 dernières semaines, et s'il paie encore. Les sources s'ouvrent une fois pour tous.
+export async function usageDe(rcs, maintenant = new Date()) {
+  const sources = await ouvrirSources();
+  try {
+    if (!sources.mixpanel) throw new Error('Base Mixpanel absente.');
+    return new Map(rcs.map((rc) => {
+      const d = dossierDe({ rc, sources, maintenant });
+      return [rc, { jours_4_semaines: d.usage.semaines.slice(-4).reduce((a, b) => a + b, 0), payeur: Boolean(d.abonnement.premier_paiement) && !d.abonnement.resilie_le }];
+    }));
+  } finally { fermerSources(sources); }
+}
+
 export function application(s, { port, porte = null, preparerMaintenant = null, camp = null, bg = null, db = null, dossierDe: lire = lireDossier }) {
   return async (req, res) => {
     try {
@@ -277,7 +290,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const db = clientFirestore();
   const porte = porteEnvoi({ db, envoyerResend: resendReel(), lireRevenueCat: revenueCatReel() });
   const s = suivi(db);
-  const camp = campagnes(db, { porte });
+  const camp = campagnes(db, { porte, usageDe });
   // Les versions en vente, lues au plus toutes les 6 h.
   let versionsLues = null; let versionsLe = 0;
   const lireVersions = async () => {

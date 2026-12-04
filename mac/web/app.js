@@ -325,7 +325,7 @@ async function reglages() {
 }
 
 
-const FILTRES_CAMPAGNE = [['essais', 'Essais en cours'], ['payants', 'Payants'], ['actifs_30j', 'Payants, essais et actifs sur 30 jours'], ['commerciaux_recents', 'Commerciaux arrivés depuis 6 mois, payants ou actifs']];
+const FILTRES_CAMPAGNE = [['essais', 'Essais en cours'], ['payants', 'Payants'], ['actifs_30j', 'Payants, essais et actifs sur 30 jours'], ['commerciaux_recents', 'Commerciaux arrivés depuis 6 mois, payants ou actifs'], ['commerciaux_actifs', 'Commerciaux qui se servent de l’app (Mixpanel : 2 jours sur 4 semaines, ou payants actifs)']];
 const STATUTS_CAMPAGNE = { brouillon: 'Brouillon', preparee: 'Préparée', en_cours: 'En cours', close: 'Close' };
 const NOMS_LANGUES = { fr: 'français', en: 'anglais', de: 'allemand', es: 'espagnol', it: 'italien', pt: 'portugais' };
 const SOURCES_LANGUE = { choix: 'choisie à la main', app: "d'après l'app", pays: "d'après le pays", 'pays ambigu': 'pays à plusieurs langues, à choisir', 'défaut': 'par défaut' };

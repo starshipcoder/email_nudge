@@ -18,6 +18,13 @@ export const FILTRES_CAMPAGNE = {
   commerciaux_recents: (l, t) => ['field_sales', 'sales_director'].includes(l.role)
     && Boolean(l.inscrit_le && t - new Date(l.inscrit_le).getTime() <= 183 * JOUR)
     && (l.etat === 'payant' || Boolean(l.dernier_signe && t - new Date(l.dernier_signe).getTime() <= 30 * JOUR)),
+  // Les commerciaux qui se servent vraiment de l'app (04/12) : la fiche Firebase ne le dit pas (son dernier signe est
+  // souvent l'inscription, ses compteurs sont vides) ; l'usage vient de Mixpanel, par usageDe.
+  commerciaux_actifs: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc),
+};
+// Les filtres qui demandent l'usage de Mixpanel : 2 jours actifs sur les 4 dernières semaines, ou payant et actif.
+const FILTRES_USAGE = {
+  commerciaux_actifs: (u) => Boolean(u) && (u.jours_4_semaines >= 2 || (u.payeur && u.jours_4_semaines >= 1)),
 };
 
 const estTest = (nom) => /^TEST\b/.test(nom);
@@ -33,7 +40,7 @@ function rendreTexte(texte, signature) {
 export function verifierCampagne(brut) {
   const nom = String(brut.nom ?? '').trim();
   if (!nom || nom.length > 80) throw new Error('Le nom fait de 1 à 80 caractères.');
-  if (!(brut.filtre in FILTRES_CAMPAGNE)) throw new Error('Choisir un filtre : payants, essais, actifs sur 30 jours ou commerciaux récents.');
+  if (!(brut.filtre in FILTRES_CAMPAGNE)) throw new Error('Choisir un filtre : payants, essais, actifs sur 30 jours, commerciaux récents ou commerciaux actifs.');
   if (!['fr', 'en'].includes(brut.langue)) throw new Error('Choisir la langue du texte : fr ou en.');
   const sujet = String(brut.sujet ?? '').trim();
   const corps = String(brut.corps ?? '');
@@ -64,7 +71,7 @@ const exigerHypothese = (c) => {
   if (manque.length) throw new Error(`Avant de partir, la campagne doit écrire ${manque.join(', ')}.`);
 };
 
-export function campagnes(db, { porte, maintenant = () => new Date() }) {
+export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = null }) {
   async function lireCampagne(id) {
     const c = await db.lire('crm_campagnes', id);
     if (!c) throw new Error('Campagne introuvable.');
@@ -76,11 +83,16 @@ export function campagnes(db, { porte, maintenant = () => new Date() }) {
   async function concernes(c) {
     const t = maintenant().getTime();
     const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
-    return (await db.lister('users', CHAMPS_USERS)).map(ligneUtilisateur)
+    let lignes = (await db.lister('users', CHAMPS_USERS)).map(ligneUtilisateur)
       .filter((l) => (estTest(c.nom) ? l.test : !l.test))
       .filter((l) => FILTRES_CAMPAGNE[c.filtre](l, t) && langueCampagne(l.langue) === c.langue)
-      .filter((l) => !fiches.get(cleUtilisateur(l.id))?.desinscrit)
-      .map((l) => l.id).sort();
+      .filter((l) => !fiches.get(cleUtilisateur(l.id))?.desinscrit);
+    if (FILTRES_USAGE[c.filtre]) {
+      if (!usageDe) throw new Error('Ce filtre lit l’usage dans Mixpanel, absent ici.');
+      const usage = await usageDe(lignes.map((l) => l.rc));
+      lignes = lignes.filter((l) => FILTRES_USAGE[c.filtre](usage.get(l.rc)));
+    }
+    return lignes.map((l) => l.id).sort();
   }
   // Après un envoi : le membre suit l'action.
   async function suivreMembre(action, r) {
