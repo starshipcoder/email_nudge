@@ -15,7 +15,7 @@ export const FILTRES_CAMPAGNE = {
   essais: (l) => l.etat === 'essai',
   actifs_30j: (l, t) => ['payant', 'essai'].includes(l.etat) || Boolean(l.dernier_signe && t - new Date(l.dernier_signe).getTime() <= 30 * JOUR),
   // Les dix conversations (stratégie, 04/12) : les commerciaux arrivés depuis 6 mois qui paient ou sont restés.
-  commerciaux_recents: (l, t) => ['SalesRep', 'SalesManager'].includes(l.role)
+  commerciaux_recents: (l, t) => ['field_sales', 'sales_director'].includes(l.role)
     && Boolean(l.inscrit_le && t - new Date(l.inscrit_le).getTime() <= 183 * JOUR)
     && (l.etat === 'payant' || Boolean(l.dernier_signe && t - new Date(l.dernier_signe).getTime() <= 30 * JOUR)),
 };

@@ -194,11 +194,11 @@ test('les commerciaux récents qui paient ou sont restés : commercial ou direct
   const vieux = jours(-400).toISOString();
   const neuf = jours(-60).toISOString();
   const users = [
-    { id: 'p@exemple.fr', locale: 'fr', role: 'SalesRep', created_at: neuf, subscription_active: true, plan: 'monthly' },
-    { id: 'r@exemple.fr', locale: 'fr', role: 'SalesManager', created_at: neuf, last_action_at: recent },
-    { id: 'l@exemple.fr', locale: 'fr', role: 'DeliveryDriver', created_at: neuf, subscription_active: true, plan: 'monthly' },
-    { id: 'v@exemple.fr', locale: 'fr', role: 'SalesRep', created_at: vieux, subscription_active: true, plan: 'annual' },
-    { id: 'x@exemple.fr', locale: 'fr', role: 'SalesRep', created_at: neuf, last_action_at: jours(-45).toISOString() },
+    { id: 'p@exemple.fr', locale: 'fr', role: 'field_sales', created_at: neuf, subscription_active: true, plan: 'monthly' },
+    { id: 'r@exemple.fr', locale: 'fr', role: 'sales_director', created_at: neuf, last_action_at: recent },
+    { id: 'l@exemple.fr', locale: 'fr', role: 'delivery', created_at: neuf, subscription_active: true, plan: 'monthly' },
+    { id: 'v@exemple.fr', locale: 'fr', role: 'field_sales', created_at: vieux, subscription_active: true, plan: 'annual' },
+    { id: 'x@exemple.fr', locale: 'fr', role: 'field_sales', created_at: neuf, last_action_at: jours(-45).toISOString() },
   ];
   const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
   const c = campagnes(db, { porte: null, maintenant: () => T0 });
