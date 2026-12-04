@@ -13,7 +13,7 @@ import { campagnes } from './campagnes.mjs';
 import { bugs, retoursSentry } from './bugs.mjs';
 import { versionsEnVente } from './versions.mjs';
 import { dossierDe, fermerSources, ouvrirSources, resumer } from './dossier.mjs';
-import { envoisAuto } from './auto.mjs';
+import { dansLaFenetre, envoisAuto, heureParis } from './auto.mjs';
 import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
 import { direSource, langueDePersonne } from './langues.mjs';
 import { ligneGestesDHier, veilleur, veilleurGestes } from './notif.mjs';
@@ -325,7 +325,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // Les retours de livraison (INT-EW-76) : rebonds et plaintes, relus chez Resend ; une plainte sonne tout de suite.
       try {
         const l = await relireLivraisons({ db, lireEmail: resendLecture({ cle: () => cleTrousseau('easyway-crm-resend') }) });
-        r.livraison = { lus: l.lus, rebonds: l.rebonds.length, plaintes: l.plaintes.length };
+        r.livraison = { lus: l.lus, rebonds: l.rebonds.length, plaintes: l.plaintes.length, ...(l.erreur ? { erreur: String(l.erreur) } : {}) };
         if (l.erreur) problemes.push(`retours de Resend illisibles (${l.erreur})`);
         const { notif_telephone: actif = true } = (await db.lire('crm_reglages', 'general')) ?? {};
         if (actif !== false && l.plaintes.length) await envoyerNtfy({ titre: 'Iris CRM : plainte', texte: `${l.plaintes.length} plainte(s) pour courrier indésirable : la personne est désinscrite. À lire dans le journal.`, priorite: 'high', tags: 'rotating_light' }).catch(() => {});
@@ -333,10 +333,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       } catch (e) { problemes.push(`retours de Resend : ${e.message}`); }
       // L'envoi automatique (04/12), de 8 h à 20 h à Paris : les e-mails automatiques prêts partent par la porte.
       try {
-        const heure = Number(new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
-        if (heure >= 8 && heure < 20) {
+        if (dansLaFenetre(new Date())) {
           r.auto = await envoisAuto({ db, livraison: r.livraison ?? null,
-            envoyer: (a) => (a.type === 'campagne_relance' ? camp.envoyerUne(a.id) : porte.envoyerAction(a.id)) });
+            envoyer: (a) => porte.envoyerAction(a.id) });
+          if (r.auto.saute) problemes.push(`envoi automatique sauté : ${r.auto.saute}`);
           if (r.auto.coupe) await envoyerNtfy({ titre: 'Iris CRM : envoi automatique coupé', texte: r.auto.coupe, priorite: 'high', tags: 'rotating_light' }).catch(() => {});
         }
       } catch (e) { r.auto = `erreur : ${e.message}`; problemes.push(`envoi automatique : ${e.message}`); }
@@ -384,7 +384,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   setInterval(async () => {
     const maintenant = new Date();
     const jour = maintenant.toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' });
-    const heure = Number(maintenant.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }));
+    const heure = heureParis(maintenant);
     if (heure !== 9 || jour === dernierJour) return;
     dernierJour = jour;
     try {

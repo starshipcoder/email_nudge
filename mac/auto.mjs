@@ -2,8 +2,18 @@
 // À chaque passe, les e-mails automatiques prêts partent par la porte d'envoi, qui garde toutes ses règles (envois
 // coupés, sorte en essai, désinscrits, 72 h, plafond du jour, abonnement relu chez RevenueCat). Éteint par défaut :
 // le réglage envoi_auto l'allume. Une plainte pour courrier indésirable, ou trois rebonds dans une passe, l'éteint seul.
-// Ne partent jamais seuls : une campagne (son clic), une demande d'avis, une action « à vérifier » ou à retraduire.
-export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'onboarding', 'gros', 'campagne_relance'];
+// Ne partent jamais seuls : une campagne et ses relances (leur texte n'est pas relu un par un), une demande d'avis, une
+// action « à vérifier » ou à retraduire. Sans retours de livraison lisibles (Resend), rien ne part cette passe.
+export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'onboarding', 'gros'];
+
+// L'heure à Paris, en nombre (toLocaleString en fr-FR rend « 08 h », que Number lit NaN).
+export function heureParis(date) {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).format(date));
+}
+export function dansLaFenetre(date) {
+  const h = heureParis(date);
+  return h >= 8 && h < 20;
+}
 const ARRET = new Set(['envois coupés', 'plafond du jour']);
 
 export async function envoisAuto({ db, envoyer, livraison = null, maintenant = () => new Date() }) {
@@ -11,6 +21,7 @@ export async function envoisAuto({ db, envoyer, livraison = null, maintenant = (
   if (reglages.envoi_auto !== true) return { actif: false };
   const coupe = livraison?.plaintes > 0 ? `${livraison.plaintes} plainte(s) pour courrier indésirable`
     : livraison?.rebonds >= 3 ? `${livraison.rebonds} rebonds dans une passe` : null;
+  if (!coupe && (!livraison || livraison.erreur)) return { actif: true, saute: 'retours de livraison illisibles' };
   if (coupe) {
     await db.ecrire('crm_reglages', 'general', { envoi_auto: false, envoi_auto_coupe: coupe, maj_le: maintenant() });
     await db.ajouter('crm_journal', { le: maintenant(), quoi: `envoi automatique coupé : ${coupe}`, rc: null });
@@ -26,5 +37,6 @@ export async function envoisAuto({ db, envoyer, livraison = null, maintenant = (
     else if (r.statut === 'bloquee' && ARRET.has(r.raison)) { restants = pretes.length - i; break; }
     else bloques += 1;
   }
+  if (envoyes) await db.ajouter('crm_journal', { le: maintenant(), quoi: `envoi automatique : ${envoyes} envoyé(s)`, rc: null });
   return { actif: true, envoyes, bloques, restants };
 }

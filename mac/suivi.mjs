@@ -133,7 +133,8 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
         return this.reglages();
       }
       if (!(cle in REGLAGES_PAR_DEFAUT) || typeof valeur !== 'boolean') throw new Error('Réglage inconnu.');
-      await db.ecrire('crm_reglages', 'general', { [cle]: valeur, maj_le: maintenant() });
+      // Rallumer l'envoi automatique lève la dernière coupure : son message ne revient pas plus tard.
+      await db.ecrire('crm_reglages', 'general', { [cle]: valeur, ...(cle === 'envoi_auto' && valeur ? { envoi_auto_coupe: null } : {}), maj_le: maintenant() });
       await journaliser(`${cle} : ${valeur ? 'oui' : 'non'}`, null);
       return this.reglages();
     },

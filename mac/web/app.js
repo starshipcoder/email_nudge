@@ -288,7 +288,7 @@ async function reglages() {
     <div class="carte"><h2>Envois</h2>
       <p>${r.envois_coupes ? 'Tous les envois sont <strong>coupés</strong>.' : 'Les envois sont ouverts.'}</p>
       <div class="outils"><button id="coupe" class="${r.envois_coupes ? '' : 'danger'}">${r.envois_coupes ? 'Rétablir les envois' : 'Couper tous les envois'}</button></div></div>
-    <div class="carte"><h2>Envoi automatique</h2><p>${r.envoi_auto ? 'Allumé : de 8 h à 20 h, chaque passe envoie seule les e-mails automatiques prêts (pas les campagnes, ni les demandes d’avis, ni ce qui est à vérifier). Une plainte ou trois rebonds l’éteignent.' : `Éteint : les e-mails automatiques attendent ton clic dans Aujourd’hui.${r.envoi_auto_coupe ? ` Coupé seul : ${echapper(r.envoi_auto_coupe)}.` : ''}`}</p>
+    <div class="carte"><h2>Envoi automatique</h2><p>${r.envoi_auto ? 'Allumé : de 8 h à 20 h, chaque passe envoie seule les e-mails automatiques prêts (pas les campagnes ni leurs relances, ni les demandes d’avis, ni ce qui est à vérifier). Une plainte ou trois rebonds l’éteignent.' : `Éteint : les e-mails automatiques attendent ton clic dans Aujourd’hui.${r.envoi_auto_coupe ? ` Coupé seul : ${echapper(r.envoi_auto_coupe)}.` : ''}`}</p>
       <div class="outils"><button id="auto">${r.envoi_auto ? 'Éteindre l’envoi automatique' : 'Allumer l’envoi automatique'}</button></div></div>
     <div class="carte"><h2>Mode à blanc</h2><p>${r.a_blanc ? 'À blanc : tout se passe comme un envoi, sauf l’envoi lui-même.' : 'Les envois partent vraiment.'}</p>
       <div class="outils"><button id="blanc">${r.a_blanc ? 'Passer en envois réels' : 'Repasser à blanc'}</button></div></div>
