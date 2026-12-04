@@ -50,14 +50,14 @@ Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → auc
 
 Exemple : scénario « Essai iOS utilisé, puis payé ».
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -376,14 +376,14 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -448,14 +448,14 @@ Résultat : Bienvenue, envoyé ; Essai annulé, envoyé (retenu avant : trop tô
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -496,14 +496,14 @@ Résultat : Bienvenue, envoyé ; Essai annulé, bloqué : a repris son essai ou 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -957,14 +957,14 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, bloqué : désinscrit 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -1062,14 +1062,14 @@ Résultat : Bienvenue, envoyé ; Bug corrigé, bloqué : adresse en rebond ; Rap
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -1122,14 +1122,14 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annul�
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -1330,14 +1330,14 @@ Résultat : Bienvenue, envoyé ; Onboarding abandonné, envoyé (retenu avant : 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 
@@ -1457,14 +1457,14 @@ Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilis
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Bienvenue sur Easy Way
+> **Objet :** Vos premiers clients dans Easy Way
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
+> Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 >
 > Harold
 

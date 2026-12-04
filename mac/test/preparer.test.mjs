@@ -244,19 +244,20 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   const fr = actions.find((a) => a.user_id === 'ana@exemple.fr');
   assert.equal(fr.type, 'bienvenue');
   assert.equal(fr.statut, 'prete');
-  assert.equal(fr.sujet, 'Bienvenue sur Easy Way');
-  assert.match(fr.corps, /premiers-clients/);
+  assert.equal(fr.sujet, 'Vos premiers clients dans Easy Way');
+  assert.match(fr.corps, /premiers-clients\?lang=fr/);
+  assert.match(fr.corps, /Vos clients sont où aujourd'hui/);
   assert.match(fr.corps, /Prénom, créateur/);
   assert.doesNotMatch(fr.corps, /STOP/);
   const de = actions.find((a) => a.user_id === 'bob@exemple.com');
   assert.equal(de.langue, 'de');
-  assert.equal(de.traduction_fr.sujet, 'Bienvenue sur Easy Way');
+  assert.equal(de.traduction_fr.sujet, 'Vos premiers clients dans Easy Way');
   assert.equal(new Date(de.echeance).getTime(), h(1));
 });
 
 test('la carte des Réglages montre le texte français de la bienvenue, avec la signature ou sa place', () => {
   const avec = apercuBienvenue('Prénom, créateur d’Easy Way');
-  assert.equal(avec.sujet, 'Bienvenue sur Easy Way');
+  assert.equal(avec.sujet, 'Vos premiers clients dans Easy Way');
   assert.match(avec.corps, /premiers-clients/);
   assert.match(avec.corps, /Prénom, créateur/);
   assert.match(apercuBienvenue('').corps, /ta signature/);

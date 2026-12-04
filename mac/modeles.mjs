@@ -56,54 +56,54 @@ Se algo não estiver bem, basta uma mensagem curta.
   // toujours, mais ne part qu'une fois la bienvenue sortie de l'essai par le fondateur (INT-EW-94), après son oui sur ce texte.
   bienvenue: {
     // EW-71 (04/12) : une seule action, le guide « vos premiers clients » (le trou de l'activation est l'ajout des
-    // clients, hephaistos T1895) ; la question de l'installation gardée en fin. Le guide existe en français et en
+    // clients, hephaistos T1895) ; en fin, une question de fait sur le même but, où est la liste de clients, à laquelle le fondateur répond par le bon lien (le fondateur, 04/12 : une campagne sert un seul objectif ; la question de l'installation est retirée). Le guide existe en français et en
     // anglais : les autres langues mènent à l'anglais et le disent.
-    fr: ['Bienvenue sur Easy Way', `Bonjour,
+    fr: ['Vos premiers clients dans Easy Way', `Bonjour,
 
-Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
-https://www.easyway-planner.com/premiers-clients
+Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
+https://www.easyway-planner.com/premiers-clients?lang=fr
 
-Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
-
-{{signature}}`],
-    en: ['Welcome to Easy Way', `Hello,
-
-Thank you for installing Easy Way. A route starts with your customers: you can add them from your phone contacts, an Excel file or a simple list. I'll show you how here:
-https://www.easyway-planner.com/premiers-clients?lang=en
-
-And what made you install Easy Way? I read every reply myself.
+Vos clients sont où aujourd'hui : téléphone, Excel, CRM, carnet ? Répondez en un mot, je vous envoie le plus simple pour les mettre dans l'app.
 
 {{signature}}`],
-    de: ['Willkommen bei Easy Way', `Hallo,
+    en: ['Your first customers in Easy Way', `Hello,
 
-vielen Dank, dass Sie Easy Way installiert haben. Eine Tour beginnt mit Ihren Kunden: Sie können sie aus Ihren Handy-Kontakten, einer Excel-Datei oder einer einfachen Liste hinzufügen. Hier zeige ich Ihnen, wie das geht (auf Englisch):
+Thank you for installing Easy Way. A route starts with your customers: you can add them from your phone contacts, an Excel file, an export from your CRM or a pasted list of addresses. I'll show you how here:
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-Und was hat Sie dazu gebracht, Easy Way zu installieren? Ich lese jede Antwort selbst.
+Where are your customers today: phone, Excel, CRM, notebook? Reply in one word and I'll send you the simplest way to get them into the app.
 
 {{signature}}`],
-    es: ['Le doy la bienvenida a Easy Way', `Hola:
+    de: ['Ihre ersten Kunden in Easy Way', `Hallo,
 
-Gracias por instalar Easy Way. Una ruta empieza por sus clientes: puede añadirlos desde los contactos del teléfono, un archivo de Excel o una lista sencilla. Aquí le muestro cómo (en inglés):
+vielen Dank, dass Sie Easy Way installiert haben. Eine Tour beginnt mit Ihren Kunden: Sie können sie aus Ihren Handy-Kontakten, einer Excel-Datei, einem Export aus Ihrem CRM oder einer eingefügten Adressliste hinzufügen. Hier zeige ich Ihnen, wie das geht (auf Englisch):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-¿Y qué le llevó a instalar Easy Way? Leo personalmente cada respuesta.
+Wo sind Ihre Kunden heute: Handy, Excel, CRM, Notizbuch? Antworten Sie mit einem Wort, und ich schicke Ihnen den einfachsten Weg, sie in die App zu bringen.
 
 {{signature}}`],
-    it: ['Le do il benvenuto su Easy Way', `Buongiorno,
+    es: ['Sus primeros clientes en Easy Way', `Hola:
 
-Grazie per aver installato Easy Way. Un giro di visite inizia dai suoi clienti: può aggiungerli dai contatti del telefono, da un file Excel o da un semplice elenco. Qui le mostro come (in inglese):
+Gracias por instalar Easy Way. Una ruta empieza por sus clientes: puede añadirlos desde los contactos del teléfono, un archivo de Excel, una exportación de su CRM o una lista de direcciones pegada. Aquí le muestro cómo (en inglés):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-E cosa l'ha spinta a installare Easy Way? Leggo personalmente ogni risposta.
+¿Dónde tiene hoy a sus clientes: teléfono, Excel, CRM, libreta? Respóndame con una palabra y le envío la forma más sencilla de pasarlos a la app.
 
 {{signature}}`],
-    pt: ['Boas-vindas ao Easy Way', `Olá,
+    it: ['I suoi primi clienti in Easy Way', `Buongiorno,
 
-Obrigado por instalar o Easy Way. Uma rota começa pelos seus clientes: pode adicioná-los a partir dos contactos do telefone, de um ficheiro Excel ou de uma simples lista. Aqui mostro-lhe como fazer isso (em inglês):
+Grazie per aver installato Easy Way. Un giro di visite inizia dai suoi clienti: può aggiungerli dai contatti del telefono, da un file Excel, da un'esportazione del suo CRM o incollando un elenco di indirizzi. Qui le mostro come (in inglese):
 https://www.easyway-planner.com/premiers-clients?lang=en
 
-E por que razão decidiu instalar o Easy Way? Leio pessoalmente cada resposta.
+Dove sono oggi i suoi clienti: telefono, Excel, CRM, agenda? Mi risponda con una parola e le mando il modo più semplice per inserirli nell'app.
+
+{{signature}}`],
+    pt: ['Os seus primeiros clientes no Easy Way', `Olá,
+
+Obrigado por instalar o Easy Way. Uma rota começa pelos seus clientes: pode adicioná-los a partir dos contactos do telefone, de um ficheiro Excel, de uma exportação do seu CRM ou colando uma lista de moradas. Aqui mostro-lhe como fazer isso (em inglês):
+https://www.easyway-planner.com/premiers-clients?lang=en
+
+Onde estão hoje os seus clientes: telemóvel, Excel, CRM, caderno? Responda numa palavra e envio-lhe a forma mais simples de os pôr na app.
 
 {{signature}}`],
   },
