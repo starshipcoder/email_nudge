@@ -54,9 +54,10 @@ Exemple : scénario « Essai iOS utilisé, puis payé ».
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -379,9 +380,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -450,9 +452,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -497,9 +500,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -957,9 +961,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -1061,9 +1066,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -1120,9 +1126,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -1327,9 +1334,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 
@@ -1453,9 +1461,10 @@ Langue de la personne : français, d'après l'app.
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+> https://www.easyway-planner.com/premiers-clients
 >
-> Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+> Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 >
 > Harold
 

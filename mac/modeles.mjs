@@ -55,46 +55,55 @@ Se algo não estiver bem, basta uma mensagem curta.
   // L'e-mail de bienvenue (INT-EW-9) : court, signé, une question à laquelle on répond en une ligne. Il se prépare
   // toujours, mais ne part qu'une fois la bienvenue sortie de l'essai par le fondateur (INT-EW-94), après son oui sur ce texte.
   bienvenue: {
+    // EW-71 (04/12) : une seule action, le guide « vos premiers clients » (le trou de l'activation est l'ajout des
+    // clients, hephaistos T1895) ; la question de l'installation gardée en fin. Le guide existe en français et en
+    // anglais : les autres langues mènent à l'anglais et le disent.
     fr: ['Bienvenue sur Easy Way', `Bonjour,
 
-Merci d'avoir installé Easy Way. J'ai créé l'app et je lis moi-même chaque réponse.
+Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel ou une simple liste. Je vous montre comment ici :
+https://www.easyway-planner.com/premiers-clients
 
-Une seule question : qu'est-ce qui vous a fait installer Easy Way ? Une ligne en réponse à cet e-mail suffit.
+Et qu'est-ce qui vous a fait installer Easy Way ? Je lis moi-même chaque réponse.
 
 {{signature}}`],
     en: ['Welcome to Easy Way', `Hello,
 
-Thank you for installing Easy Way. I built the app and I read every reply myself.
+Thank you for installing Easy Way. A route starts with your customers: you can add them from your phone contacts, an Excel file or a simple list. I'll show you how here:
+https://www.easyway-planner.com/premiers-clients?lang=en
 
-One question: what made you install Easy Way? One line in reply to this email is enough.
+And what made you install Easy Way? I read every reply myself.
 
 {{signature}}`],
     de: ['Willkommen bei Easy Way', `Hallo,
 
-vielen Dank, dass Sie Easy Way installiert haben. Ich habe die App entwickelt und lese jede Antwort selbst.
+vielen Dank, dass Sie Easy Way installiert haben. Eine Tour beginnt mit Ihren Kunden: Sie können sie aus Ihren Handy-Kontakten, einer Excel-Datei oder einer einfachen Liste hinzufügen. Hier zeige ich Ihnen, wie das geht (auf Englisch):
+https://www.easyway-planner.com/premiers-clients?lang=en
 
-Nur eine Frage: Was hat Sie dazu gebracht, Easy Way zu installieren? Eine Zeile als Antwort auf diese E-Mail genügt.
+Und was hat Sie dazu gebracht, Easy Way zu installieren? Ich lese jede Antwort selbst.
 
 {{signature}}`],
     es: ['Le doy la bienvenida a Easy Way', `Hola:
 
-Gracias por instalar Easy Way. Yo he creado la app y leo personalmente cada respuesta.
+Gracias por instalar Easy Way. Una ruta empieza por sus clientes: puede añadirlos desde los contactos del teléfono, un archivo de Excel o una lista sencilla. Aquí le muestro cómo (en inglés):
+https://www.easyway-planner.com/premiers-clients?lang=en
 
-Una sola pregunta: ¿qué le llevó a instalar Easy Way? Basta con una línea en respuesta a este correo.
+¿Y qué le llevó a instalar Easy Way? Leo personalmente cada respuesta.
 
 {{signature}}`],
     it: ['Le do il benvenuto su Easy Way', `Buongiorno,
 
-Grazie per aver installato Easy Way. Ho creato io l'app e leggo di persona ogni risposta.
+Grazie per aver installato Easy Way. Un giro di visite inizia dai suoi clienti: può aggiungerli dai contatti del telefono, da un file Excel o da un semplice elenco. Qui le mostro come (in inglese):
+https://www.easyway-planner.com/premiers-clients?lang=en
 
-Una sola domanda: cosa l'ha spinta a installare Easy Way? Basta una riga in risposta a questa e-mail.
+E cosa l'ha spinta a installare Easy Way? Leggo personalmente ogni risposta.
 
 {{signature}}`],
     pt: ['Boas-vindas ao Easy Way', `Olá,
 
-Obrigado por instalar o Easy Way. Fui eu que criei a app e leio pessoalmente cada resposta.
+Obrigado por instalar o Easy Way. Uma rota começa pelos seus clientes: pode adicioná-los a partir dos contactos do telefone, de um ficheiro Excel ou de uma simples lista. Aqui mostro-lhe como fazer isso (em inglês):
+https://www.easyway-planner.com/premiers-clients?lang=en
 
-Uma só pergunta: o que o levou a instalar o Easy Way? Basta uma linha em resposta a este e-mail.
+E por que razão decidiu instalar o Easy Way? Leio pessoalmente cada resposta.
 
 {{signature}}`],
   },

@@ -245,7 +245,7 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   assert.equal(fr.type, 'bienvenue');
   assert.equal(fr.statut, 'prete');
   assert.equal(fr.sujet, 'Bienvenue sur Easy Way');
-  assert.match(fr.corps, /Une seule question/);
+  assert.match(fr.corps, /premiers-clients/);
   assert.match(fr.corps, /Prénom, créateur/);
   assert.doesNotMatch(fr.corps, /STOP/);
   const de = actions.find((a) => a.user_id === 'bob@exemple.com');
@@ -257,7 +257,7 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
 test('la carte des Réglages montre le texte français de la bienvenue, avec la signature ou sa place', () => {
   const avec = apercuBienvenue('Prénom, créateur d’Easy Way');
   assert.equal(avec.sujet, 'Bienvenue sur Easy Way');
-  assert.match(avec.corps, /Une seule question/);
+  assert.match(avec.corps, /premiers-clients/);
   assert.match(avec.corps, /Prénom, créateur/);
   assert.match(apercuBienvenue('').corps, /ta signature/);
 });
