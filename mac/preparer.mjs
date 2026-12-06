@@ -2,7 +2,7 @@
 // et des inscrits d'email_nudge. Rien ne part d'ici : la porte d'envoi relit RevenueCat avant chaque e-mail.
 import { cleUtilisateur } from './envoi.mjs';
 import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
-import { resumer } from './dossier.mjs';
+import { aUtiliseEssai, departApresPremierDebit, resumer } from './dossier.mjs';
 import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
 import { langueDePersonne } from './langues.mjs';
 
@@ -128,8 +128,24 @@ export function actionBienvenue(u, { signature, maintenant, pays = null, choix =
     echeance: new Date(new Date(u.created_at).getTime() + FENETRE_BIENVENUE), cree_le: maintenant };
 }
 
-// Sans données sûres (personne non reliée à Mixpanel, ou base de plus d'un jour et demi), le brouillon n'affirme rien
-// sur l'usage, et l'action porte un point à vérifier.
+// Q-EW-69 (fondateur, 23/11, redit le 06/12) : parti juste après son 1er débit sans avoir utilisé l'app pendant l'essai,
+// il a oublié l'essai, on ne lui écrit rien ; s'il l'a utilisée, le même e-mail que les autres, sans phrase sur le
+// remboursement. Un doute (usage illisible, débit pas encore dans la base) devient un point à vérifier avant l'envoi.
+const INCONNU_ESSAI = "partie juste après son 1er débit, et on ne sait pas si elle a utilisé l'app pendant l'essai (données Mixpanel absentes ou en retard) : si elle ne l'a pas utilisée, ne rien envoyer";
+const DEBIT_INCONNU = "son débit n'est pas encore dans la base Mixpanel : si elle est partie dans les 48 h de son 1er débit sans avoir utilisé l'app pendant l'essai, ne rien envoyer";
+const ESSAI_OUBLIE = "partie juste après son 1er débit sans avoir utilisé l'app pendant l'essai : pas d'e-mail (Q-EW-69)";
+// L'usage ne se lit pas : personne non reliée à Mixpanel, ou base de plus d'un jour et demi.
+const usageIllisible = (dossier) => dossier.lie === false || Boolean(dossier.a_jour?.en_retard);
+function premierDebitDe(dossier, tempsArret) {
+  if (!dossier) return { sansEnvoi: false, aVerifier: null };
+  if (departApresPremierDebit(dossier.abonnement, tempsArret)) {
+    if (usageIllisible(dossier)) return { sansEnvoi: false, aVerifier: INCONNU_ESSAI };
+    return { sansEnvoi: !aUtiliseEssai(dossier.essai), aVerifier: null };
+  }
+  // La base Mixpanel s'arrête à la veille, l'arrêt vu par la fiche arrive dans l'heure : un débit du jour n'y est pas
+  // encore. Sans aucun débit dans la base, on ne sait pas si c'était le premier.
+  return { sansEnvoi: false, aVerifier: dossier.abonnement?.premier_paiement_t ? null : DEBIT_INCONNU };
+}
 
 export function actionDe(c, { tournees, signature, maintenant, dossierPour = null, choixLangue = () => null }) {
   const cle = cleUtilisateur(c.user.id);
@@ -155,14 +171,19 @@ export function actionDe(c, { tournees, signature, maintenant, dossierPour = nul
       ...(dossier ? { variante: 'dossier', resume: resumer(dossier, maintenant) } : {}),
       echeance: new Date(c.fait.temps + FENETRE_RESILIATION), cree_le: maintenant };
   }
+  const id = `resiliation__${cle}__${c.fait.transaction}`;
+  const echeance = new Date(c.fait.temps + FENETRE_RESILIATION);
+  const { sansEnvoi, aVerifier } = premierDebitDe(dossier, c.fait.temps);
+  // La décision « rien » est gardée : une action close, jamais montrée ni envoyée, que la passe suivante ne rejuge pas.
+  if (sansEnvoi) return { id, type: 'resiliation', user_id: c.user.id, statut: 'sans_envoi', raison: ESSAI_OUBLIE, echeance, cree_le: maintenant };
   // La suite de sa réponse au questionnaire, sinon une ligne (fondateur, 26/11) : le texte ne cite ni son usage ni ce
-  // qu'on voit de notre côté, rien à vérifier. Le résumé de son dossier reste joint, pour le fondateur.
+  // qu'on voit de notre côté. Le résumé de son dossier reste joint, pour le fondateur.
   const { sujet, corps, traduction_fr } = brouillonDepart(dossier, langue, signature, { store: c.fait.store });
   // Une seule résiliation par personne (Q-EW-63) : preparer ne la crée pas si la personne en a déjà une.
-  return { id: `resiliation__${cle}__${c.fait.transaction}`, type: 'resiliation', user_id: c.user.id, statut: 'prete', sujet, corps, langue, ...source, store: c.fait.store ?? null,
-    ...(traduction_fr ? { traduction_fr } : {}),
+  return { id, type: 'resiliation', user_id: c.user.id, statut: 'prete', sujet, corps, langue, ...source, store: c.fait.store ?? null,
+    ...(traduction_fr ? { traduction_fr } : {}), ...(aVerifier ? { a_verifier: aVerifier } : {}),
     ...(dossier ? { variante: 'dossier', resume: resumer(dossier, maintenant) } : {}),
-    echeance: new Date(c.fait.temps + FENETRE_RESILIATION), cree_le: maintenant };
+    echeance, cree_le: maintenant };
 }
 
 // Une passe : crée les actions qui n'existent pas encore (le même identifiant ne se crée jamais deux fois),
@@ -174,7 +195,7 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
   const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
   const choixLangue = (cle) => fiches.get(cle)?.langue ?? null;
-  let creees = 0; let erreurs = 0;
+  let creees = 0; let erreurs = 0; let sansEcrire = 0;
   const existantes = new Map((await db.lister('crm_actions')).map((a) => [a.id, a]));
   for (const c of candidats(faits, inscrits, maintenant)) {
     // Une seule résiliation par personne, quel que soit le départ (Q-EW-63, 23/11) : une personne qui revient puis
@@ -186,7 +207,10 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
     if (['resiliation', 'essai_annule'].includes(c.type) && [...existantes.values()].some((a) => a.type === c.type && a.user_id === c.user.id
       && Math.abs(new Date(a.cree_le).getTime() - c.fait.temps) <= FENETRE_RESILIATION)) continue;
     const { id, ...champs } = actionDe(c, { tournees, signature: reglages.signature, maintenant, dossierPour, choixLangue });
-    try { await db.creer('crm_actions', id, champs); existantes.set(id, { id, ...champs }); creees += 1; } catch (erreur) {
+    try {
+      await db.creer('crm_actions', id, champs); existantes.set(id, { id, ...champs });
+      if (champs.statut === 'sans_envoi') sansEcrire += 1; else creees += 1;
+    } catch (erreur) {
       if (!/existe déjà/.test(String(erreur?.message))) erreurs += 1;
     }
   }
@@ -213,5 +237,5 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       expirees += 1;
     }
   }
-  return { creees, expirees, ...(erreurs ? { erreurs } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
+  return { creees, expirees, ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
 }

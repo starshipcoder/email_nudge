@@ -80,6 +80,51 @@ export function questionnaireDeFiche(user) {
     le: le && !Number.isNaN(le.getTime()) ? date(le.getTime()) : null, source: 'app' };
 }
 
+const PAIEMENTS = ['rc_trial_converted_event', 'rc_initial_purchase_event', 'rc_renewal_event'];
+// L'abonnement d'un identifiant RevenueCat, lu dans les événements que RevenueCat envoie à Mixpanel.
+// Les noms entre « rc_ » et « rc` » (le caractère après « _ ») : la même chose que LIKE 'rc\\_%', mais par l'index
+// propres_nom_jour ; LIKE parcourait les 2 millions d'événements à chaque fiche (4,5 s, 22/11).
+export function abonnementDe(mp, rc) {
+  const rcEvts = mp?.prepare(`SELECT p.nom, p.jour, p.temps, p.formule FROM propres p JOIN evenements e ON e.id = p.id
+    WHERE p.nom >= 'rc_' AND p.nom < 'rc\`' AND instr(e.proprietes, ?) > 0 ORDER BY p.temps`).all(JSON.stringify(String(rc))) ?? [];
+  const paiements = rcEvts.filter((e) => PAIEMENTS.includes(e.nom));
+  const essai = rcEvts.find((e) => e.nom === 'rc_trial_started_event');
+  return {
+    formule: rcEvts.map((e) => e.formule).filter(Boolean).at(-1) ?? null,
+    essai_le: essai?.jour ?? null,
+    premier_paiement: paiements[0]?.jour ?? null, paiements: paiements.length,
+    resilie_le: rcEvts.filter((e) => e.nom === 'rc_cancellation_event').at(-1)?.jour ?? null,
+    // En millisecondes, pour « parti juste après son 1er débit » (Q-EW-69).
+    essai_t: essai ? essai.temps * 1000 : null,
+    premier_paiement_t: paiements[0] ? paiements[0].temps * 1000 : null,
+    premier_paiement_apres_essai: paiements[0]?.nom === 'rc_trial_converted_event',
+    paiements_t: paiements.map((e) => e.temps * 1000),
+  };
+}
+
+// L'usage pendant l'essai, du début de l'essai au premier débit : jours actifs et tournées lancées, dans Mixpanel.
+// null sans essai suivi d'un débit.
+export function usagePendantEssai(mp, personne, a) {
+  if (!mp || !a?.essai_t || !a.premier_paiement_t || !a.premier_paiement_apres_essai) return null;
+  const debut = Math.floor(a.essai_t / 1000); const fin = Math.floor(a.premier_paiement_t / 1000);
+  const r = mp.prepare(`SELECT count(DISTINCT jour) jours, sum(nom = 'Action-startRoute') tournees FROM propres
+    WHERE utilisateur = ? AND a_exclure = '' AND ${PAS_USAGE} AND temps >= ? AND temps <= ?`).get(personne, debut, fin);
+  return { jours_actifs: r?.jours ?? 0, tournees: r?.tournees ?? 0 };
+}
+
+// Q-EW-69 (fondateur, 23/11) : celui qui résilie juste après son 1er débit sans avoir utilisé l'app pendant l'essai a
+// oublié l'essai ; on ne lui écrit rien. Celui qui l'a utilisée reçoit le même e-mail que les autres.
+// « Juste après » : un seul débit, venu d'un essai, et l'arrêt moins de 48 h après lui.
+export const SEUIL_PREMIER_DEBIT_H = 48;
+export function departApresPremierDebit(a, tempsArret) {
+  if (!a?.essai_t || !a.premier_paiement_t || !a.premier_paiement_apres_essai || !Number.isFinite(tempsArret)) return false;
+  const ecart = tempsArret - a.premier_paiement_t;
+  return a.paiements_t.filter((t) => t <= tempsArret).length === 1 && ecart >= 0 && ecart <= SEUIL_PREMIER_DEBIT_H * 3600000;
+}
+// « A utilisé l'app pendant l'essai » : au moins une tournée lancée, ou des événements d'usage sur 2 jours au moins
+// (le jour de l'installation seul ne compte pas).
+export const aUtiliseEssai = (essai) => Boolean(essai) && (essai.tournees >= 1 || essai.jours_actifs >= 2);
+
 // user : la fiche users de la personne, si on l'a ; sa réponse au questionnaire passe avant celle de Mixpanel.
 export function dossierDe({ rc, sources, maintenant = new Date(), user = null }) {
   const personne = personneDe(sources, rc);
@@ -118,17 +163,8 @@ export function dossierDe({ rc, sources, maintenant = new Date(), user = null })
     zones: zones.filter((z) => z.n > 0).sort((a, b) => b.n - a.n), zones_jamais: zones.filter((z) => z.n === 0).map((z) => z.zone),
   };
 
-  // Les noms entre « rc_ » et « rc` » (le caractère après « _ ») : la même chose que LIKE 'rc\\_%', mais par l'index
-  // propres_nom_jour ; LIKE parcourait les 2 millions d'événements à chaque fiche (4,5 s, 22/11).
-  const rcEvts = mp?.prepare(`SELECT p.nom, p.jour, p.formule FROM propres p JOIN evenements e ON e.id = p.id
-    WHERE p.nom >= 'rc_' AND p.nom < 'rc\`' AND instr(e.proprietes, ?) > 0 ORDER BY p.temps`).all(JSON.stringify(String(rc))) ?? [];
-  const paiements = rcEvts.filter((e) => ['rc_trial_converted_event', 'rc_initial_purchase_event', 'rc_renewal_event'].includes(e.nom));
-  const abonnement = {
-    formule: rcEvts.map((e) => e.formule).filter(Boolean).at(-1) ?? null,
-    essai_le: rcEvts.find((e) => e.nom === 'rc_trial_started_event')?.jour ?? null,
-    premier_paiement: paiements[0]?.jour ?? null, paiements: paiements.length,
-    resilie_le: rcEvts.filter((e) => e.nom === 'rc_cancellation_event').at(-1)?.jour ?? null,
-  };
+  const abonnement = abonnementDe(mp, rc);
+  const essai = usagePendantEssai(mp, personne, abonnement);
   const pays = mp?.prepare(`SELECT json_extract(e.proprietes, '$.mp_country_code') c, count(*) n FROM propres p JOIN evenements e ON e.id = p.id
     WHERE p.utilisateur = ? AND c IS NOT NULL GROUP BY c ORDER BY n DESC LIMIT 1`).get(personne)?.c ?? null;
   // Jusqu'où vont les données : la passe de nuit ajoute la veille ; plus d'un jour et demi de retard, elle a cassé.
@@ -137,7 +173,7 @@ export function dossierDe({ rc, sources, maintenant = new Date(), user = null })
   // lie : la personne est retrouvée dans Mixpanel (sinon son usage est vide parce qu'inconnu, pas parce qu'elle n'a rien fait).
   // Le parcours : onboarding, imports, tournées (INT-EW-69).
   const parcours = parcoursDe(mp, personne);
-  return { rc, personne, lie: personne !== rc || jours.length > 0, pays, questionnaire, usage, abonnement, parcours, a_jour, calcule_le: date(t) };
+  return { rc, personne, lie: personne !== rc || jours.length > 0, pays, questionnaire, usage, abonnement, essai, parcours, a_jour, calcule_le: date(t) };
 }
 
 const depuis = (d, maintenant) => (d.usage.dernier_jour ? Math.round((maintenant - new Date(`${d.usage.dernier_jour}T12:00:00Z`).getTime()) / JOUR) : null);

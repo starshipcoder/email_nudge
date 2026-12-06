@@ -29,6 +29,7 @@ Abonnement payant arrêté
 ├─ remboursé ou carte refusée ..................... aucun
 ├─ arrêté par nous ................................ Résiliation (une ligne), écart : voulu aucun
 ├─ a repris, ou a déjà reçu un e-mail de départ ... aucun
+├─ essai oublié (1er débit, < 48 h, sans usage) ... aucun
 ├─ a répondu au questionnaire de l’app ............ Résiliation (mêmes réponses que l’essai annulé)
 └─ sinon .......................................... Résiliation (une ligne)
 Bug signalé, puis corrigé dans une version ........ Bug corrigé
@@ -284,7 +285,7 @@ Exemple : scénario « Gros utilisateur ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-47 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
+49 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
 
 ### Le tableau
 
@@ -314,6 +315,10 @@ Exemple : scénario « Gros utilisateur ».
 | Résiliation, un problème vu, sans réponse | Payant qui arrête sans répondre ; ses imports de fichier ont échoué 3 fois, aucune tournée. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
 | Résiliation, jamais parti en tournée | Payant qui arrête sans répondre ; il a regardé la carte mais n’a jamais démarré de tournée. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
 | Résiliation, base Mixpanel en retard | Payant qui arrête ; la base Mixpanel du Mac a plus d’un jour et demi de retard. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
+| Résilié juste après son 1er débit, sans avoir utilisé l’app pendant l’essai | Essai de 7 jours ouvert le jour de l’installation, puis plus rien ; débité à la fin de l’essai, il arrête 4 heures après. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
+| Résilié juste après son 1er débit, sans avoir utilisé l’app pendant l’essai | Essai de 7 jours ouvert le jour de l’installation, puis plus rien ; débité à la fin de l’essai, il arrête 4 heures après. | aucun | Résiliation : rien de préparé (parti dans les 48 h de son 1er débit sans avoir utilisé l’app pendant l’essai : il a oublié l’essai (fondateur, Q-EW-69)) |
+| Résilié juste après son 1er débit, après avoir utilisé l’app pendant l’essai | Essai de 7 jours, deux tournées lancées pendant l’essai ; débité à la fin de l’essai, il arrête 4 heures après. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
+| Résilié juste après son 1er débit, après avoir utilisé l’app pendant l’essai | Essai de 7 jours, deux tournées lancées pendant l’essai ; débité à la fin de l’essai, il arrête 4 heures après. | Résiliation, depuis le dossier (fr) | préparé J9, envoyé J9 |
 | Résilié qui revient, puis repart | Arrête puis reprend le même soir ; arrête de nouveau 15 jours plus tard ; revient au 45e jour et repart au 60e. | Résiliation, depuis le dossier (fr) | préparé J17, envoyé J17 |
 | Arrête le mensuel, prend l’annuel | Arrête son abonnement mensuel, puis prend l’offre annuelle deux heures après. | aucun | Résiliation, depuis le dossier : préparé J2, bloqué J2 : plus résilié |
 | Payant remboursé | Payant mensuel remboursé par le support (raison CUSTOMER_SUPPORT). | aucun | Résiliation : rien de préparé (remboursement : seul un arrêt par la personne compte) |
@@ -823,6 +828,77 @@ Résultat : Résiliation, envoyé.
 - J0 11 h : arrête son abonnement
 - J2 9 h : Résiliation, depuis le dossier préparé
 - J2 9 h : Résiliation, depuis le dossier envoyé
+
+#### Résiliation, depuis le dossier : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Votre abonnement Easy Way
+>
+> Bonjour,
+>
+> Vous avez arrêté votre abonnement à Easy Way. Qu'est-ce qui vous a fait arrêter ?
+>
+> Harold
+
+### Résilié juste après son 1er débit, sans avoir utilisé l’app pendant l’essai
+
+Cas du bilan : 23. Essai de 7 jours ouvert le jour de l’installation, puis plus rien ; débité à la fin de l’essai, il arrête 4 heures après. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Rappel de fin d’essai, envoyé ; Résiliation, rien de préparé.
+
+- J-20 10 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h 10 : essai démarré (App Store, 7 jours)
+- J5 9 h : Rappel de fin d’essai préparé
+- J5 9 h : Rappel de fin d’essai envoyé
+- J7 9 h 10 : fin de l’essai : premier paiement
+- J7 13 h 10 : arrête son abonnement
+- J9 9 h : Résiliation : pas d’e-mail, partie juste après son 1er débit sans avoir utilisé l'app pendant l'essai : pas d'e-mail (Q-EW-69)
+
+#### Rappel de fin d’essai : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Votre essai Easy Way se termine mardi
+>
+> Bonjour,
+>
+> J'espère qu'Easy Way vous plaît. Votre essai se termine mardi, et l'abonnement démarre ce jour-là.
+>
+> Si quelque chose ne va pas, un court message suffit.
+>
+> Harold
+
+### Résilié juste après son 1er débit, après avoir utilisé l’app pendant l’essai
+
+Cas du bilan : 23. Essai de 7 jours, deux tournées lancées pendant l’essai ; débité à la fin de l’essai, il arrête 4 heures après. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+**À relire :** Le même e-mail que les autres résiliés, sans phrase sur le remboursement (fondateur, 06/12, Q-EW-69).
+
+Résultat : Rappel de fin d’essai, envoyé ; Résiliation, envoyé.
+
+- J-20 10 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h 10 : essai démarré (App Store, 7 jours)
+- J5 9 h : Rappel de fin d’essai préparé
+- J5 9 h : Rappel de fin d’essai envoyé
+- J7 9 h 10 : fin de l’essai : premier paiement
+- J7 13 h 10 : arrête son abonnement
+- J9 9 h : Résiliation, depuis le dossier préparé
+- J9 9 h : Résiliation, depuis le dossier envoyé
+
+#### Rappel de fin d’essai : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Votre essai Easy Way se termine mardi
+>
+> Bonjour,
+>
+> J'espère qu'Easy Way vous plaît. Votre essai se termine mardi, et l'abonnement démarre ce jour-là.
+>
+> Si quelque chose ne va pas, un court message suffit.
+>
+> Harold
 
 #### Résiliation, depuis le dossier : envoyé
 

@@ -132,6 +132,18 @@ export const SCENARIOS = [
     etapes: [{ j: -60, fait: 'inscription' }, { j: -20, fait: 'achat' }, { j: 0, h: '10:00', fait: 'resilie' }],
     attendu: { resiliation: 'envoyé' },
     remarque: 'Depuis le 26/11, le texte ne cite plus son usage : un retard de la base Mixpanel ne bloque plus l’e-mail.' },
+  { id: 'premier-debit-sans-usage', titre: 'Résilié juste après son 1er débit, sans avoir utilisé l’app pendant l’essai', cas: [23],
+    condition: 'Essai de 7 jours ouvert le jour de l’installation, puis plus rien ; débité à la fin de l’essai, il arrête 4 heures après.',
+    dossier: { essai: { jours_actifs: 1, tournees: 0 } },
+    etapes: [{ j: -20, fait: 'inscription' }, { j: 0, h: '08:10', fait: 'essai' }, { j: 7, h: '08:10', fait: 'converti' }, { j: 7, h: '12:10', fait: 'resilie' }],
+    attendu: { essai_j2: 'envoyé', resiliation: 'rien de préparé' },
+    rien: { resiliation: 'parti dans les 48 h de son 1er débit sans avoir utilisé l’app pendant l’essai : il a oublié l’essai (fondateur, Q-EW-69)' } },
+  { id: 'premier-debit-avec-usage', titre: 'Résilié juste après son 1er débit, après avoir utilisé l’app pendant l’essai', cas: [23],
+    condition: 'Essai de 7 jours, deux tournées lancées pendant l’essai ; débité à la fin de l’essai, il arrête 4 heures après.',
+    dossier: { tournees: 2 },
+    etapes: [{ j: -20, fait: 'inscription' }, { j: 0, h: '08:10', fait: 'essai' }, { j: 7, h: '08:10', fait: 'converti' }, { j: 7, h: '12:10', fait: 'resilie' }],
+    attendu: { essai_j2: 'envoyé', resiliation: 'envoyé' },
+    remarque: 'Le même e-mail que les autres résiliés, sans phrase sur le remboursement (fondateur, 06/12, Q-EW-69).' },
   { id: 'revient-puis-repart', titre: 'Résilié qui revient, puis repart', cas: [27, 29],
     condition: 'Arrête puis reprend le même soir ; arrête de nouveau 15 jours plus tard ; revient au 45e jour et repart au 60e.',
     etapes: [{ j: -60, fait: 'inscription' }, { j: -20, fait: 'achat' }, { j: 0, h: '10:00', fait: 'resilie' }, { j: 0, h: '18:00', fait: 'reprend' },
@@ -293,8 +305,9 @@ export const ARBRE = [
     { si: 'arrêté par nous', donne: 'Résiliation (une ligne)', sorte: 'resiliation', modele: 'DEPART',
       scenarios: ['payant-arrete-par-le-developpeur'], ecart: 'voulu : aucun. La fiche Firebase ne dit pas qui a arrêté : le code y voit un arrêt par la personne.' },
     { si: 'a repris, ou a déjà reçu un e-mail de départ', donne: null, sorte: 'resiliation', scenarios: ['changement-offre', { id: 'revient-puis-repart', un_seul: true }] },
+    { si: 'essai oublié (1er débit, < 48 h, sans usage)', donne: null, sorte: 'resiliation', scenarios: ['premier-debit-sans-usage'] },
     { si: 'a répondu au questionnaire de l’app', donne: 'Résiliation (mêmes réponses que l’essai annulé)', sorte: 'resiliation', modele: 'DEPART', contient: 'vous avez dit pourquoi', scenarios: ['resiliation-avec-reponse'] },
-    { si: 'sinon', donne: 'Résiliation (une ligne)', sorte: 'resiliation', modele: 'DEPART', contient: 'fait arrêter', scenarios: ['resiliation-sans-dossier'] }] },
+    { si: 'sinon', donne: 'Résiliation (une ligne)', sorte: 'resiliation', modele: 'DEPART', contient: 'fait arrêter', scenarios: ['resiliation-sans-dossier', 'premier-debit-avec-usage'] }] },
   { si: 'Bug signalé, puis corrigé dans une version', donne: 'Bug corrigé', sorte: 'bug_corrige', modele: 'bug_corrige', scenarios: ['bug-corrige-puis-avis'], enfants: [
     { si: 'revenu dans l’app ensuite', donne: 'Demande d’avis', sorte: 'demande_avis', modele: 'demande_avis', scenarios: ['bug-corrige-puis-avis'] }] },
   { si: 'Contacts (onboarding, gros utilisateurs)', enfants: [
@@ -421,7 +434,11 @@ export function dossierFictif(sc, e, t) {
       tournees: n, semaines: o.semaines ?? [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 2], signaux: o.signaux ?? [], zones,
       zones_jamais: ZONES.filter((z) => !zones.some((x) => x.zone === z)) },
     abonnement: { formule: paiements.length ? 'mensuel' : null, essai_le: essai ? jourIso(essai.temps) : null,
-      premier_paiement: paiements[0] ? jourIso(paiements[0].temps) : null, paiements: paiements.length, resilie_le: resilie ? jourIso(resilie.temps) : null },
+      premier_paiement: paiements[0] ? jourIso(paiements[0].temps) : null, paiements: paiements.length, resilie_le: resilie ? jourIso(resilie.temps) : null,
+      essai_t: essai?.temps ?? null, premier_paiement_t: paiements[0]?.temps ?? null,
+      premier_paiement_apres_essai: paiements[0]?.nom === 'rc_trial_converted_event', paiements_t: paiements.map((f) => f.temps) },
+    // L'usage pendant l'essai (Q-EW-69) : par défaut, des tournées lancées ; `essai` du scénario le remplace.
+    essai: essai && paiements[0]?.nom === 'rc_trial_converted_event' ? { jours_actifs: 3, tournees: n, ...(o.essai ?? {}) } : null,
     parcours: { onboarding: { metier: o.metier ?? 'commercial', besoins: [], source: null, fini: true, abandonne: false, ...(o.onboarding ?? {}) },
       imports: o.imports ?? [], tournees: { creees: n, optimisees: n, optimisations_ratees: o.optimisations_ratees ?? 0, demarrees: n, arrets_max: n ? (o.arrets_max ?? 12) : null } },
     a_jour: { base_jusqu_a: iso(debutDuJour(t)), en_retard: Boolean(o.en_retard) },
@@ -554,7 +571,9 @@ export async function derouler(sc, { langue = null } = {}) {
       note(`annulation ${s.essai ? 'd’un essai ' : ''}d’une personne sans adresse : le fondateur est prévenu sur son téléphone, sans nom ni adresse`);
     }
     for (const a of await db.lister('crm_actions')) {
-      if (!avant.has(a.id)) {
+      if (!avant.has(a.id) && a.statut === 'sans_envoi') {
+        note(`${NOMS[a.type]} : pas d’e-mail, ${a.raison}`, a.id);
+      } else if (!avant.has(a.id)) {
         suivi.set(a.id, { evenements: [`préparé ${courtQuand(sc, t)}`], retenus: [] });
         note(`${nomAction(a)} préparé${a.a_verifier ? ` ; à vérifier : ${a.a_verifier}` : ''}`, a.id);
       } else if (avant.get(a.id) !== 'expiree' && a.statut === 'expiree') {
@@ -625,7 +644,8 @@ export async function carte() {
     const base = await derouler(sc);
     const parLangue = {};
     for (const lg of LANGUES) parLangue[lg] = new Map((await derouler(sc, { langue: lg })).actions.map((a) => [a.id, a]));
-    const emails = base.actions.map((a) => ({
+    // Une décision « pas d'e-mail » (`sans_envoi`, Q-EW-69) n'est pas un e-mail : elle se lit comme rien de préparé.
+    const emails = base.actions.filter((a) => a.statut !== 'sans_envoi').map((a) => ({
       id: a.id, type: a.type, nom: nomAction(a), variante: variante(a), resultat: resultatDe(a, base.suivi.get(a.id)), deroule: base.suivi.get(a.id)?.evenements ?? [],
       langue: a.langue, langue_source: direSource({ langue: a.langue, source: a.langue_source, pays: a.pays }),
       ...(a.a_verifier ? { a_verifier: a.a_verifier } : {}),
