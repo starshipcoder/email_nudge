@@ -318,3 +318,47 @@ test('carte du 25/11 : un essai annulé puis repris garde son rappel de fin d’
   ];
   assert.deepEqual(candidats(faits, inscrits, T).filter((c) => c.type === 'essai_j2').map((c) => c.user.id), ['ana@exemple.fr']);
 });
+
+test('BUG-EW-18 : pas de bienvenue à qui a déjà reçu un e-mail ou est parti, et une bienvenue prête expire', async () => {
+  const nouveaux = [
+    { id: 'neuf@exemple.fr', locale: 'fr', created_at: iso(-2) },
+    { id: 'annule@exemple.fr', locale: 'fr', created_at: iso(-3), revenuecat_id: 'rcAn' },
+    { id: 'ecrit@exemple.fr', locale: 'fr', created_at: iso(-4) },
+    { id: 'fiche@exemple.fr', locale: 'fr', created_at: iso(-4) },
+    { id: 'parti@exemple.fr', locale: 'fr', created_at: iso(-5), churned_at: iso(-1) },
+    { id: 'blanc@exemple.fr', locale: 'fr', created_at: iso(-5) },
+  ];
+  const k = (e) => cleUtilisateur(e);
+  const db = baseEnMemoire({ users: nouveaux, crm_reglages: [{ id: 'general', signature: 'Prénom' }],
+    crm_fiches: [{ id: k('fiche@exemple.fr'), dernier_envoi_le: iso(-1) }],
+    crm_actions: [
+      // Le cas vu le 07/12 : un e-mail « essai annulé » envoyé, puis une bienvenue déjà prête.
+      { id: 'essai_annule__' + k('annule@exemple.fr') + '__T1', type: 'essai_annule', user_id: 'annule@exemple.fr', statut: 'envoyee', cree_le: iso(-2) },
+      { id: 'bienvenue__' + k('annule@exemple.fr'), type: 'bienvenue', user_id: 'annule@exemple.fr', statut: 'prete', echeance: iso(69), cree_le: iso(-1) },
+      { id: 'bug_corrige__' + k('ecrit@exemple.fr'), type: 'bug_corrige', user_id: 'ecrit@exemple.fr', statut: 'envoyee', cree_le: iso(-1) },
+      // Un envoi à blanc laisse l'action prête : il ne compte pas comme un e-mail reçu.
+      { id: 'campagne__' + k('blanc@exemple.fr'), type: 'campagne', user_id: 'blanc@exemple.fr', statut: 'prete', a_blanc_le: iso(-1), cree_le: iso(-1) },
+    ] });
+  const r = await preparer({ db, faits: [], tournees: () => 0, maintenant: T });
+  const actions = await db.lister('crm_actions');
+  const pretes = actions.filter((a) => a.type === 'bienvenue' && a.statut === 'prete').map((a) => a.user_id).sort();
+  assert.deepEqual(pretes, ['blanc@exemple.fr', 'neuf@exemple.fr']);
+  const vieille = actions.find((a) => a.id === 'bienvenue__' + k('annule@exemple.fr'));
+  assert.equal(vieille.statut, 'expiree');
+  assert.match(vieille.raison, /déjà contacté/);
+  assert.equal(r.creees, 2);
+  assert.equal(r.bienvenues_evitees, 3);
+  assert.equal(r.expirees, 1);
+  // La passe suivante ne refait rien.
+  const r2 = await preparer({ db, faits: [], tournees: () => 0, maintenant: T });
+  assert.equal(r2.creees, 0);
+  assert.equal(r2.expirees, 0);
+});
+
+test('BUG-EW-18 : un essai annulé vu dans la même passe empêche la bienvenue', async () => {
+  const u = { id: 'ana@exemple.fr', locale: 'fr', created_at: iso(-2), revenuecat_id: 'rcA' };
+  const db = baseEnMemoire({ users: [u], crm_reglages: [{ id: 'general', signature: 'Prénom' }] });
+  const faits = [{ nom: 'rc_trial_cancelled_event', temps: h(-1), ids: ['rcA'], transaction: 'T1', type: 'TRIAL', raison: 'UNSUBSCRIBE', store: 'APP_STORE' }];
+  await preparer({ db, faits, tournees: () => 0, maintenant: T });
+  assert.deepEqual((await db.lister('crm_actions')).map((a) => a.type), ['essai_annule']);
+});

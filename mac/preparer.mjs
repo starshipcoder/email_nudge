@@ -130,6 +130,18 @@ export function actionBienvenue(u, { signature, maintenant, pays = null, choix =
     echeance: new Date(new Date(u.created_at).getTime() + FENETRE_BIENVENUE), cree_le: maintenant };
 }
 
+// BUG-EW-18 (07/12) : une bienvenue après un autre e-mail, ou après l'annulation de son essai, contredit ce qui est déjà
+// parti et revient dans « Aujourd'hui » comme un doublon. Déjà contacté : une action envoyée (hors bienvenue) ou un
+// dernier envoi noté sur sa fiche (un envoi à blanc ne compte pas). Parti : un arrêt sur la fiche Firebase (`churned_at`,
+// essai annulé ou abonnement arrêté), ou un e-mail d'essai annulé ou de résiliation déjà préparé pour lui.
+export function raisonSansBienvenue(u, { fiche = {}, actions = [] }) {
+  const cle = cleUtilisateur(u.id);
+  const siens = actions.filter((a) => a.user_id && cleUtilisateur(a.user_id) === cle && a.type !== 'bienvenue');
+  if (fiche.dernier_envoi_le || siens.some((a) => a.statut === 'envoyee')) return 'déjà contacté';
+  if (u.churned_at || siens.some((a) => ['essai_annule', 'resiliation'].includes(a.type))) return 'parti';
+  return null;
+}
+
 // Q-EW-69 (fondateur, 23/11, redit le 06/12) : parti juste après son 1er débit sans avoir utilisé l'app pendant l'essai,
 // il a oublié l'essai, on ne lui écrit rien ; s'il l'a utilisée, le même e-mail que les autres, sans phrase sur le
 // remboursement. Un doute (usage illisible, débit pas encore dans la base) devient un point à vérifier avant l'envoi.
@@ -199,12 +211,12 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
   const reglages = (await db.lire('crm_reglages', 'general')) ?? {};
   if (!reglages.signature) return { creees: 0, expirees: 0, raison: 'signature à régler' };
   // Les champs du questionnaire : la réponse envoyée par l'app passe avant Mixpanel dans le dossier (INT-EW-79).
-  const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'role', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
+  const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'role', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at', 'churned_at']);
   // Une fiche désinscrite ailleurs (plainte, « STOP » du relais Gmail) : son adresse est gardée arrêtée à chaque passe.
   await rattraperArrets(db, maintenant);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
   const choixLangue = (cle) => fiches.get(cle)?.langue ?? null;
-  let creees = 0; let erreurs = 0; let sansEcrire = 0; let anciens = 0;
+  let creees = 0; let erreurs = 0; let sansEcrire = 0; let anciens = 0; let dejaContactes = 0;
   const existantes = new Map((await db.lister('crm_actions')).map((a) => [a.id, a]));
   const arretees = await adressesArretees(db, fiches.values());
   for (const c of candidats(faits, inscrits, maintenant)) {
@@ -233,6 +245,8 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       const fiche = fiches.get(cleUtilisateur(u.id)) ?? {};
       // Un désinscrit ou une adresse en rebond : pas d'action (la porte l'aurait bloquée, mais elle s'affichait et sonnait).
       if (existantes.has(`bienvenue__${cleUtilisateur(u.id)}`) || fiche.desinscrit || fiche.adresse_invalide || arretees.has(cleAdresse(u.id))) continue;
+      // Déjà contacté ou parti : pas de bienvenue (BUG-EW-18).
+      if (raisonSansBienvenue(u, { fiche, actions: [...existantes.values()] })) { dejaContactes += 1; continue; }
       // Un dossier illisible ne casse pas la passe (expiration comprise), comme `dossierSur` dans contacter.mjs.
       let dossier = null;
       if (u.revenuecat_id) { try { dossier = dossierPour?.(u.revenuecat_id, u) ?? null; } catch { dossier = null; } }
@@ -245,11 +259,24 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
     }
   }
   let expirees = 0;
-  for (const a of await db.lister('crm_actions')) {
-    if (['prete', 'reportee'].includes(a.statut) && a.echeance && new Date(a.echeance) < maintenant) {
+  const actions = await db.lister('crm_actions');
+  const parCle = new Map(inscrits.map((u) => [cleUtilisateur(u.id), u]));
+  for (const a of actions) {
+    if (!['prete', 'reportee'].includes(a.statut)) continue;
+    if (a.echeance && new Date(a.echeance) < maintenant) {
       await db.ecrire('crm_actions', a.id, { statut: 'expiree', maj_le: maintenant });
       expirees += 1;
+      continue;
+    }
+    // Une bienvenue déjà prête expire si la personne a été contactée ou est partie depuis (BUG-EW-18).
+    if (a.type === 'bienvenue' && a.user_id) {
+      const cle = cleUtilisateur(a.user_id);
+      const raison = raisonSansBienvenue(parCle.get(cle) ?? { id: a.user_id }, { fiche: fiches.get(cle) ?? {}, actions });
+      if (raison) {
+        await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison: `pas de bienvenue : ${raison}`, maj_le: maintenant });
+        expirees += 1;
+      }
     }
   }
-  return { creees, expirees, ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), ...(anciens ? { anciens } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
+  return { creees, expirees, ...(dejaContactes ? { bienvenues_evitees: dejaContactes } : {}), ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), ...(anciens ? { anciens } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
 }
