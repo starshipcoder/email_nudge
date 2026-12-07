@@ -325,8 +325,8 @@ Exemple : scénario « Gros utilisateur ».
 | Payant, carte refusée au renouvellement | Payant mensuel dont la carte est refusée au renouvellement (raison BILLING_ERROR). | aucun | Résiliation : rien de préparé (carte refusée : pas un arrêt par la personne (aucun e-mail prévu, trou R2)) |
 | Payant arrêté par le développeur | Payant mensuel dont l’abonnement est arrêté par une décision du développeur (raison DEVELOPER_INITIATED). | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
 | Désinscrit pendant son essai | S’inscrit et démarre un essai, se désinscrit le lendemain, annule son essai le 6e jour. | Bienvenue (fr) | préparé J0, envoyé J0 |
-| Désinscrit pendant son essai | S’inscrit et démarre un essai, se désinscrit le lendemain, annule son essai le 6e jour. | aucun | Rappel de fin d’essai : préparé J5, bloqué J5 : désinscrit |
-| Désinscrit pendant son essai | S’inscrit et démarre un essai, se désinscrit le lendemain, annule son essai le 6e jour. | aucun | Essai annulé : préparé J6, bloqué J6 : désinscrit |
+| Désinscrit pendant son essai | S’inscrit et démarre un essai, se désinscrit le lendemain, annule son essai le 6e jour. | aucun | Rappel de fin d’essai : rien de préparé (désinscrit : rien n’est préparé pour lui (EW-64), la porte le refuserait aussi) |
+| Désinscrit pendant son essai | S’inscrit et démarre un essai, se désinscrit le lendemain, annule son essai le 6e jour. | aucun | Essai annulé : rien de préparé (désinscrit : rien n’est préparé pour lui (EW-64), la porte le refuserait aussi) |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | Onboarding abandonné (fr) | préparé J1, envoyé J1 à l’adresse de test |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | Bug corrigé (fr) | préparé J3, envoyé J3 à l’adresse de test |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | aucun | Bienvenue : rien de préparé (compte de test) |
@@ -1016,18 +1016,14 @@ Langue de la personne : français, d'après l'app.
 
 Cas du bilan : 39. S’inscrit et démarre un essai, se désinscrit le lendemain, annule son essai le 6e jour. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, bloqué : désinscrit ; Essai annulé, bloqué : désinscrit.
+Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, rien de préparé ; Essai annulé, rien de préparé.
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr)
 - J0 9 h : Bienvenue préparé
 - J0 9 h : Bienvenue envoyé
 - J0 10 h : essai démarré (App Store, 7 jours)
 - J1 11 h : se désinscrit
-- J5 9 h : Rappel de fin d’essai préparé
-- J5 9 h : Rappel de fin d’essai bloqué à l’envoi : désinscrit
 - J6 11 h : annule son essai
-- J6 12 h : Essai annulé préparé
-- J6 12 h : Essai annulé bloqué à l’envoi : désinscrit
 
 #### Bienvenue : envoyé
 
@@ -1041,32 +1037,6 @@ Langue de la personne : français, d'après l'app.
 > https://www.easyway-planner.com/premiers-clients?lang=fr
 >
 > Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
->
-> Harold
-
-#### Rappel de fin d’essai : bloqué : désinscrit
-
-Langue de la personne : français, d'après l'app.
-
-> **Objet :** Votre essai Easy Way se termine mardi
->
-> Bonjour,
->
-> J'espère qu'Easy Way vous plaît. Votre essai se termine mardi, et l'abonnement démarre ce jour-là.
->
-> Si quelque chose ne va pas, un court message suffit.
->
-> Harold
-
-#### Essai annulé : bloqué : désinscrit
-
-Langue de la personne : français, d'après l'app.
-
-> **Objet :** Votre essai Easy Way
->
-> Bonjour,
->
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
 >
 > Harold
 

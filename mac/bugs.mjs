@@ -5,7 +5,7 @@
 // Le lien avec Athena : le numéro du retour Sentry (« Retour Sentry n° … » dans l'Inbox), et le nom de la tâche BUG-EW.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { cleUtilisateur } from './envoi.mjs';
+import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
 import { rendreAvecTraduction } from './modeles.mjs';
 import { ET, STORES, langueDePersonne } from './langues.mjs';
 import { compareVersions, versionValide } from './versions.mjs';
@@ -95,9 +95,10 @@ export function bugs(db, { maintenant = () => new Date(), lireRetours, lireVersi
       if (!signature) return { creees: 0, raison: 'signature à régler', versions };
       const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
       const users = new Map((await db.lister('users', ['revenuecat_id', 'locale'])).map((u) => [u.id, u]));
+      const arretees = await adressesArretees(db, fiches.values());
       let creees = 0; let erreurs = 0;
       for (const b of await db.lister('crm_bugs')) {
-        if (b.action_id || !b.user_id || !users.has(b.user_id) || fiches.get(cleUtilisateur(b.user_id))?.desinscrit) continue;
+        if (b.action_id || !b.user_id || !users.has(b.user_id) || fiches.get(cleUtilisateur(b.user_id))?.desinscrit || arretees.has(cleAdresse(b.user_id))) continue;
         const enVente = (b.plateforme ? [b.plateforme] : ['ios', 'android']).filter((p) => versions[p]?.version && compareVersions(versions[p].version, b.version_corrigee) >= 0);
         if (!enVente.length) continue;
         const fiche = fiches.get(cleUtilisateur(b.user_id));

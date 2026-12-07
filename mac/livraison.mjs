@@ -1,7 +1,7 @@
 // Les retours de livraison (INT-EW-76) : « envoyé » veut seulement dire « accepté par Resend ». À chaque passe, Iris relit
 // chez Resend l'état des e-mails envoyés depuis 14 jours (une plainte peut venir après la remise). Un rebond marque
 // l'adresse comme mauvaise (la porte ne lui écrit plus) ; une plainte désinscrit la personne. Aucune adresse n'en sort.
-import { cleUtilisateur } from './envoi.mjs';
+import { cleUtilisateur, garderArretee } from './envoi.mjs';
 
 const JOUR = 86400000;
 export const FENETRE_LIVRAISON = 14 * JOUR;
@@ -39,6 +39,8 @@ export async function relireLivraisons({ db, lireEmail, maintenant = new Date(),
       bilan.rebonds.push({ id: e.id, type: a.type });
     } else {
       await db.ecrire('crm_fiches', cle, { user_id: a.user_id, desinscrit: true, desinscrit_le: maintenant, raison_desinscription: 'plainte', maj_le: maintenant });
+      // L'adresse elle-même est arrêtée (EW-64) : une autre fiche ou une autre casse ne lui écrira pas non plus.
+      await garderArretee(db, a.user_id, maintenant, { origine: 'plainte' });
       await db.ajouter('crm_journal', { le: maintenant, quoi: `plainte pour courrier indésirable (${a.type}) : désinscrit`, rc: e.rc ?? null });
       bilan.plaintes.push({ id: e.id, type: a.type });
     }

@@ -1,6 +1,6 @@
 // Prépare les actions du jour à partir de la base Mixpanel du Mac (événements que RevenueCat y envoie)
 // et des inscrits d'email_nudge. Rien ne part d'ici : la porte d'envoi relit RevenueCat avant chaque e-mail.
-import { cleUtilisateur } from './envoi.mjs';
+import { adressesArretees, cleAdresse, cleUtilisateur, rattraperArrets } from './envoi.mjs';
 import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
 import { aUtiliseEssai, departApresPremierDebit, resumer } from './dossier.mjs';
 import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
@@ -193,11 +193,16 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
   if (!reglages.signature) return { creees: 0, expirees: 0, raison: 'signature à régler' };
   // Les champs du questionnaire : la réponse envoyée par l'app passe avant Mixpanel dans le dossier (INT-EW-79).
   const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
+  // Une fiche désinscrite ailleurs (plainte, « STOP » du relais Gmail) : son adresse est gardée arrêtée à chaque passe.
+  await rattraperArrets(db, maintenant);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
   const choixLangue = (cle) => fiches.get(cle)?.langue ?? null;
   let creees = 0; let erreurs = 0; let sansEcrire = 0;
   const existantes = new Map((await db.lister('crm_actions')).map((a) => [a.id, a]));
+  const arretees = await adressesArretees(db, fiches.values());
   for (const c of candidats(faits, inscrits, maintenant)) {
+    // Désinscrit, ou adresse arrêtée (EW-64) : rien n'est préparé pour lui.
+    if (fiches.get(cleUtilisateur(c.user.id))?.desinscrit || arretees.has(cleAdresse(c.user.id))) continue;
     // Une seule résiliation par personne, quel que soit le départ (Q-EW-63, 23/11) : une personne qui revient puis
     // repart n'a pas de second e-mail. L'ancien nom (avant le 22/11, sans user_id) compte aussi.
     if (c.type === 'resiliation' && (existantes.has(`resiliation__${cleUtilisateur(c.user.id)}`)
@@ -220,7 +225,7 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
     for (const u of bienvenues(inscrits, maintenant)) {
       const fiche = fiches.get(cleUtilisateur(u.id)) ?? {};
       // Un désinscrit ou une adresse en rebond : pas d'action (la porte l'aurait bloquée, mais elle s'affichait et sonnait).
-      if (existantes.has(`bienvenue__${cleUtilisateur(u.id)}`) || fiche.desinscrit || fiche.adresse_invalide) continue;
+      if (existantes.has(`bienvenue__${cleUtilisateur(u.id)}`) || fiche.desinscrit || fiche.adresse_invalide || arretees.has(cleAdresse(u.id))) continue;
       // Un dossier illisible ne casse pas la passe (expiration comprise), comme `dossierSur` dans contacter.mjs.
       let pays = null;
       if (u.revenuecat_id) { try { pays = dossierPour?.(u.revenuecat_id, u)?.pays ?? null; } catch { pays = null; } }

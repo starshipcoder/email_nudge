@@ -2,7 +2,7 @@
 // l'app depuis (le « moment heureux » que recommande Apple), n'a pas répondu et n'est pas désinscrite. Le texte demande
 // « un avis », jamais « 5 étoiles » (Apple 5.6.3 et Google Play interdisent d'orienter la note), et laisse la porte
 // ouverte à une question.
-import { cleUtilisateur } from './envoi.mjs';
+import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
 import { ET, STORES } from './langues.mjs';
 
 const JOUR = 86400000;
@@ -39,6 +39,7 @@ export async function preparerAvis({ db, revenuDepuis, maintenant = new Date() }
   const t = maintenant.getTime();
   const envois = new Map((await db.lister('crm_envois')).map((e) => [e.id, e]));
   const actions = await db.lister('crm_actions');
+  const arretees = await adressesArretees(db, await db.lister('crm_fiches'));
   const deja = new Set(actions.filter((a) => a.type === 'demande_avis').map((a) => a.id));
   const users = new Map((await db.lister('users', ['revenuecat_id'])).map((u) => [u.id, u]));
   let creees = 0;
@@ -51,7 +52,7 @@ export async function preparerAvis({ db, revenuDepuis, maintenant = new Date() }
     const id = `avis__${cle}__${a.bug}`;
     if (deja.has(id)) continue;
     const fiche = (await db.lire('crm_fiches', cle)) ?? {};
-    if (fiche.desinscrit) continue;
+    if (fiche.desinscrit || arretees.has(cleAdresse(a.user_id))) continue;
     // Une réponse depuis le « bug corrigé » : le fondateur la lit lui-même, pas de demande d'avis automatique.
     if (fiche.a_repondu_le && new Date(fiche.a_repondu_le).getTime() > le) continue;
     const rc = users.get(a.user_id)?.revenuecat_id;

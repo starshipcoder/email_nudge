@@ -14,6 +14,43 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const cleUtilisateur = (userId) => createHash('sha256').update(String(userId)).digest('hex').slice(0, 24);
 
+// Les adresses arrêtées (EW-64) : « Arrêter les e-mails » d'une adresse, connue d'Iris ou non. La collection
+// crm_desinscrits ne garde que l'empreinte de l'adresse en minuscules, jamais l'adresse elle-même.
+export const normaliserAdresse = (adresse) => String(adresse ?? '').trim().replace(/^[^<]*<|>$/g, '').trim().toLowerCase();
+// Une adresse collée doit être nette : un collage imparfait (virgule, point final, « mailto: », deux adresses) arrêterait
+// une autre empreinte que celle de la personne, sans que rien ne le dise. Il est refusé, pas deviné.
+const ADRESSE_NETTE = /^[\p{L}\p{N}._%+'-]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.\p{L}{2,}$/u;
+export const adresseValide = (adresse) => ADRESSE_NETTE.test(normaliserAdresse(adresse));
+export const cleAdresse = (adresse) => cleUtilisateur(normaliserAdresse(adresse));
+export async function adresseArretee(db, adresse) {
+  return Boolean((await db.lire('crm_desinscrits', cleAdresse(adresse)))?.desinscrit);
+}
+// fiches (facultatif) : les fiches déjà lues. Une fiche désinscrite par un autre chemin (un « STOP » lu par le relais
+// Gmail, qui n'écrit que la fiche) arrête aussi son adresse, sans attendre le rattrapage de la passe.
+export async function adressesArretees(db, fiches = null) {
+  const cles = new Set((await db.lister('crm_desinscrits')).filter((d) => d.desinscrit).map((d) => d.id));
+  for (const f of fiches ?? []) if (f?.desinscrit && f.user_id) cles.add(cleAdresse(f.user_id));
+  return cles;
+}
+// Garde une adresse comme arrêtée : seule son empreinte est écrite. La première date d'arrêt ne bouge pas.
+export async function garderArretee(db, adresse, maintenant, plus = {}) {
+  const cle = cleAdresse(adresse);
+  const avant = await db.lire('crm_desinscrits', cle);
+  await db.ecrire('crm_desinscrits', cle, { desinscrit: true, desinscrit_le: avant?.desinscrit_le ?? maintenant, ...plus, maj_le: maintenant });
+}
+// Le rattrapage de chaque passe : toute fiche désinscrite (à la main, par une plainte, par un « STOP » du relais Gmail)
+// a son adresse gardée comme arrêtée, pour que la porte la refuse aussi sous une autre casse ou une autre fiche.
+export async function rattraperArrets(db, maintenant = new Date()) {
+  const gardees = new Set((await db.lister('crm_desinscrits')).filter((d) => d.desinscrit).map((d) => d.id));
+  let ajoutees = 0;
+  for (const f of await db.lister('crm_fiches')) {
+    if (!f.desinscrit || !f.user_id || gardees.has(cleAdresse(f.user_id))) continue;
+    await garderArretee(db, f.user_id, maintenant, { origine: 'fiche' });
+    gardees.add(cleAdresse(f.user_id)); ajoutees += 1;
+  }
+  return ajoutees;
+}
+
 // Plus de pied « répondez STOP » (fondateur, 22/11 : « on ne met pas le STOP dans les mails »). La désinscription
 // reste possible depuis la fiche. À la place, s'il est réglé, le lien WhatsApp du fondateur (EW-53).
 // Le numéro réglé (chiffres seuls, indicatif compris) écrit des deux façons : 06 52 … en France, +33 6 52 … ailleurs.
@@ -117,6 +154,10 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
         || (verrou.statut === 'en_cours' && age > 10 * 60000 && age < 23 * 3600000));
       if (verrou && !reprise) return bloquer(action, verrou.statut === 'en_cours' && age >= 23 * 3600000 ? 'envoi coupé il y a plus de 23 h : vérifier dans Resend' : 'déjà envoyé', false);
       if (fiche.desinscrit) return bloquer(action, 'désinscrit', true);
+      // L'adresse arrêtée, quelle que soit sa casse ou la fiche qui la porte : les fiches sont relues ici, pour qu'un
+      // « STOP » du relais Gmail (qui n'écrit qu'une fiche) bloque l'autre fiche de la même adresse avant toute passe.
+      const arretees = await adressesArretees(db, await db.lister('crm_fiches'));
+      if (arretees.has(cleAdresse(action.user_id)) || (user && arretees.has(cleAdresse(user.id)))) return bloquer(action, 'désinscrit', true);
       // Un rebond chez Resend (livraison.mjs) : l'adresse ne reçoit pas, on ne lui écrit plus.
       if (fiche.adresse_invalide) return bloquer(action, 'adresse en rebond', true);
       if (!user || !EMAIL.test(user.id)) return bloquer(action, "pas d'adresse", true);

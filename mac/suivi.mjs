@@ -51,6 +51,8 @@ export function nettoyerPrenom(prenom) {
   return p;
 }
 
+const ADRESSE_REFUSEE = 'Adresse e-mail invalide : colle une seule adresse, sans rien autour.';
+
 export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 * 1000 } = {}) {
   // La liste des inscrits (1 232 au 22/11, 2 s à relire dans Firestore) : la page ne l'attend jamais. Un cache vieilli
   // est rendu tel quel et relu en arrière-plan ; seul « frais » (le bouton Rafraîchir) ou le premier appel attendent.
@@ -72,6 +74,17 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
   }
   async function journaliser(quoi, rc) {
     await db.ajouter('crm_journal', { le: maintenant(), quoi, rc: rc || null });
+  }
+  // Les inscrits dont l'identifiant est cette adresse, sans tenir compte de la casse ni des espaces.
+  async function fichesDe(adresse) {
+    const { normaliserAdresse } = await import('./envoi.mjs');
+    const cible = normaliserAdresse(adresse);
+    return (await db.lister('users', ['revenuecat_id'])).filter((u) => normaliserAdresse(u.id) === cible);
+  }
+  // Seule l'empreinte de l'adresse est écrite (envoi.mjs, cleAdresse).
+  async function arreterAdresse(adresse, nbFiches) {
+    const { garderArretee } = await import('./envoi.mjs');
+    await garderArretee(db, adresse, maintenant(), { fiches: nbFiches });
   }
   return {
     utilisateurs,
@@ -144,12 +157,41 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
       if (!u) throw new Error('Inscrit introuvable.');
       const { cleUtilisateur } = await import('./envoi.mjs');
       await db.ecrire('crm_fiches', cleUtilisateur(id), { user_id: id, desinscrit: true, desinscrit_le: maintenant(), maj_le: maintenant() });
+      await arreterAdresse(id, 1);
       await journaliser('désinscrit à la main', u.revenuecat_id);
       return true;
     },
     async desinscrit(id) {
-      const { cleUtilisateur } = await import('./envoi.mjs');
-      return Boolean((await db.lire('crm_fiches', cleUtilisateur(id)))?.desinscrit);
+      const { cleUtilisateur, adresseArretee } = await import('./envoi.mjs');
+      return Boolean((await db.lire('crm_fiches', cleUtilisateur(id)))?.desinscrit) || adresseArretee(db, id);
+    },
+    // « Arrêter les e-mails » (EW-64) : ce que touchera l'arrêt d'une adresse collée, avant de confirmer.
+    async apercuArret(adresse) {
+      const { adresseValide, adresseArretee, normaliserAdresse } = await import('./envoi.mjs');
+      if (!adresseValide(adresse)) throw new Error(ADRESSE_REFUSEE);
+      // L'adresse telle qu'elle a été lue revient à la page, pour que le fondateur la relise avant de confirmer.
+      return { adresse: normaliserAdresse(adresse), fiches: (await fichesDe(adresse)).length, deja: await adresseArretee(db, adresse) };
+    },
+    // L'arrêt : les fiches qui portent l'adresse sont désinscrites, leurs actions en attente sont retirées, et
+    // l'adresse est gardée comme arrêtée, connue d'Iris ou non, pour bloquer tout envoi futur. Irréversible depuis la page.
+    async arreterEmails(adresse) {
+      const { adresseValide, cleUtilisateur, normaliserAdresse } = await import('./envoi.mjs');
+      if (!adresseValide(adresse)) throw new Error(ADRESSE_REFUSEE);
+      const t = maintenant();
+      const fiches = await fichesDe(adresse);
+      for (const u of fiches) {
+        await db.ecrire('crm_fiches', cleUtilisateur(u.id), { user_id: u.id, desinscrit: true, desinscrit_le: t, raison_desinscription: 'demande', maj_le: t });
+        await journaliser('e-mails arrêtés à sa demande', u.revenuecat_id);
+      }
+      await arreterAdresse(adresse, fiches.length);
+      if (!fiches.length) await journaliser('e-mails arrêtés pour une adresse inconnue d’Iris', null);
+      const cible = normaliserAdresse(adresse);
+      let retirees = 0;
+      for (const a of (await db.lister('crm_actions')).filter((x) => normaliserAdresse(x.user_id) === cible && ['prete', 'reportee'].includes(x.statut))) {
+        await db.ecrire('crm_actions', a.id, { statut: 'bloquee', raison: 'désinscrit', maj_le: t });
+        retirees += 1;
+      }
+      return { fiches: fiches.length, actions_retirees: retirees };
     },
     async journal() {
       const lignes = [...await db.lister('crm_journal'), ...(await db.lister('crm_envois')).map((e) => ({ ...e, quoi: e.quoi ?? `envoi ${e.statut ?? ''}`.trim() }))];

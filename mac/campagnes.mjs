@@ -2,7 +2,7 @@
 // (spec : hephaistos, notes/spec-crm-2026-11-21.md, § 3.2 et § 3.6, E6 et E7). Tout envoi passe par la porte d'envoi.
 // Une campagne ne vise que des inscrits de l'app (essais, payants, actifs), jamais une liste venue d'ailleurs.
 import { randomBytes } from 'node:crypto';
-import { cleUtilisateur } from './envoi.mjs';
+import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
 import { CHAMPS_USERS, ligneUtilisateur } from './suivi.mjs';
 import { langueCampagne } from './langues.mjs';
 
@@ -90,7 +90,9 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
   async function concernes(c) {
     const t = maintenant().getTime();
     const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
+    const arretees = await adressesArretees(db, fiches.values());
     let lignes = (await db.lister('users', CHAMPS_USERS)).map(ligneUtilisateur)
+      .filter((l) => !arretees.has(cleAdresse(l.id)))
       .filter((l) => (estTest(c.nom) ? l.test : !l.test))
       .filter((l) => FILTRES_CAMPAGNE[c.filtre](l, t) && langueCampagne(l.langue) === c.langue)
       .filter((l) => !fiches.get(cleUtilisateur(l.id))?.desinscrit);

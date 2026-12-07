@@ -179,6 +179,11 @@ async function utilisateurs() {
     ${FILTRES.map(([cle, nom]) => `<button data-filtre="${cle}" class="${recherche.filtre === cle ? 'choisi' : ''}">${nom}</button>`).join('')}
     <button id="tout" class="${recherche.tout ? 'choisi' : ''}">${recherche.tout ? 'Les 50 plus récents' : 'Tout afficher'}</button>
     <button id="recharger">Recharger</button></div>
+    <div class="carte"><h2>Arrêter les e-mails</h2>
+      <p class="doux">Quelqu’un demande qu’on ne lui écrive plus : colle son adresse. Plus aucun e-mail ne partira vers elle, même si Iris ne la connaît pas encore.</p>
+      <div class="outils"><input type="text" id="arret-adresse" placeholder="Adresse e-mail"><button id="arret-voir" class="danger">Arrêter les e-mails</button>
+        <button id="arret-confirmer" class="danger" hidden>Confirmer : arrêter pour de bon</button></div>
+      <p class="message" id="arret-msg"></p></div>
     <p class="doux" id="compte">Chargement…</p><div class="carte defile"><table><thead><tr>
     <th>Inscrit le</th><th>E-mail</th><th>Prénom</th><th>État</th><th>Rôle</th><th>Tournées</th><th>Langue</th></tr></thead><tbody id="lignes"></tbody></table></div>`;
   const remplir = async (frais = false) => {
@@ -195,7 +200,32 @@ async function utilisateurs() {
   document.getElementById('recharger').addEventListener('click', () => remplir(true));
   document.getElementById('tout').addEventListener('click', () => { recherche.tout = !recherche.tout; utilisateurs(); });
   document.getElementById('lignes').addEventListener('click', (e) => { const tr = e.target.closest('tr'); if (tr) location.hash = `fiche-${encodeURIComponent(tr.dataset.id)}`; });
+  brancherArret();
   await remplir();
+}
+
+// « Arrêter les e-mails » (EW-64) : un premier clic dit combien de fiches seront touchées, le second arrête.
+function brancherArret() {
+  const champ = document.getElementById('arret-adresse');
+  const voir = document.getElementById('arret-voir');
+  const confirmer = document.getElementById('arret-confirmer');
+  const msg = document.getElementById('arret-msg');
+  const dire = (texte, erreur = false) => { msg.className = erreur ? 'message erreur' : 'message'; msg.textContent = texte; };
+  champ.addEventListener('input', () => { confirmer.hidden = true; voir.hidden = false; dire(''); });
+  voir.addEventListener('click', async () => {
+    try {
+      const { adresse, fiches, deja } = await api('arreter-emails', { adresse: champ.value });
+      dire(`Adresse lue : ${adresse}. ${deja ? 'Cette adresse est déjà arrêtée. ' : ''}${fiches ? `${fiches} fiche${fiches > 1 ? 's portent' : ' porte'} cette adresse : elle${fiches > 1 ? 's seront désinscrites' : ' sera désinscrite'}, et ses e-mails en attente retirés.` : 'Aucune fiche ne porte cette adresse : elle sera quand même bloquée pour tout envoi futur.'}`);
+      voir.hidden = true; confirmer.hidden = false;
+    } catch (e) { dire(e.message, true); }
+  });
+  confirmer.addEventListener('click', async () => {
+    try {
+      const { fiches, actions_retirees: retirees } = await api('arreter-emails', { adresse: champ.value, confirme: true });
+      dire(`Arrêté : plus aucun e-mail ne partira vers cette adresse.${fiches ? ` ${fiches} fiche${fiches > 1 ? 's désinscrites' : ' désinscrite'}` : ' Adresse inconnue d’Iris, gardée comme bloquée'}${retirees ? `, ${retirees} e-mail${retirees > 1 ? 's' : ''} en attente retiré${retirees > 1 ? 's' : ''}` : ''}.`);
+      champ.value = ''; confirmer.hidden = true; voir.hidden = false;
+    } catch (e) { dire(e.message, true); }
+  });
 }
 
 async function fiche(id) {

@@ -211,6 +211,11 @@ export function application(s, { port, porte = null, preparerMaintenant = null, 
         const { id } = await lireCorps(req);
         return json(res, 200, { desinscrit: await s.desinscrire(id) });
       }
+      // « Arrêter les e-mails » d'une adresse collée : sans confirme, ce que l'arrêt touchera ; avec, l'arrêt.
+      if (route === 'POST /api/arreter-emails') {
+        const { adresse, confirme } = await lireCorps(req);
+        return json(res, 200, confirme === true ? await s.arreterEmails(adresse) : await s.apercuArret(adresse));
+      }
       if (route === 'POST /api/envoyer') {
         if (!porte) return json(res, 503, { erreur: 'Porte d’envoi absente.' });
         const { actionId, canal } = await lireCorps(req);
