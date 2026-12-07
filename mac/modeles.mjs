@@ -113,8 +113,8 @@ Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
 
 {{signature}}`],
   },
-  // La bienvenue du livreur (EW-91, fondateur, 07/12, mot pour mot) : ses adresses du jour, collées ou en photo. Le guide
-  // parle de « clients » : le texte dit que ce sont ses arrêts.
+  // La bienvenue du livreur (EW-91, fondateur, 07/12, mot pour mot) : ses adresses du jour, collées ou en photo. Sans
+  // phrase sur « clients » : elle prenait le livreur pour un idiot (fondateur, 07/12, EW-94).
   bienvenue_livreur: {
     fr: ['Vos adresses du jour sur la carte, sans les retaper', `Bonjour,
 
@@ -122,7 +122,7 @@ Je suis le développeur d'Easy Way. Inutile de retaper vos adresses une par une 
 
 Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 
-Il parle de « clients » : ce sont vos arrêts. Si ça bloque, répondez à cet e-mail : je vous aide.
+Si ça bloque, répondez à cet e-mail : je vous aide.
 
 {{signature}}`],
     en: ["Today's addresses on the map, without retyping them", `Hello,
@@ -131,7 +131,7 @@ I'm the developer of Easy Way. No need to retype your addresses one by one: past
 
 The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
 
-It talks about "customers": those are your stops. If you get stuck, reply to this email and I'll help you.
+If you get stuck, reply to this email and I'll help you.
 
 {{signature}}`],
     de: ['Ihre Adressen des Tages auf der Karte, ohne sie abzutippen', `Hallo,
@@ -140,7 +140,7 @@ ich bin der Entwickler von Easy Way. Sie müssen Ihre Adressen nicht einzeln abt
 
 Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.com/premiers-clients?lang=en
 
-Dort ist von „customers“ die Rede: Das sind Ihre Stopps. Wenn Sie nicht weiterkommen, antworten Sie auf diese E-Mail, ich helfe Ihnen.
+Wenn Sie nicht weiterkommen, antworten Sie auf diese E-Mail, ich helfe Ihnen.
 
 {{signature}}`],
     es: ['Sus direcciones del día en el mapa, sin volver a escribirlas', `Hola:
@@ -149,7 +149,7 @@ Soy el desarrollador de Easy Way. No hace falta volver a escribir sus direccione
 
 La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-clients?lang=en
 
-Habla de «customers»: son sus paradas. Si se atasca, responda a este correo y le ayudo.
+Si se atasca, responda a este correo y le ayudo.
 
 {{signature}}`],
     it: ['I suoi indirizzi del giorno sulla mappa, senza riscriverli', `Buongiorno,
@@ -158,7 +158,7 @@ sono lo sviluppatore di Easy Way. Non serve riscrivere i suoi indirizzi uno per 
 
 La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premiers-clients?lang=en
 
-Parla di «customers»: sono le sue fermate. Se si blocca, risponda a questa e-mail: la aiuto io.
+Se si blocca, risponda a questa e-mail: la aiuto io.
 
 {{signature}}`],
     pt: ['As suas moradas do dia no mapa, sem voltar a escrevê-las', `Olá,
@@ -167,7 +167,7 @@ Sou o programador do Easy Way. Não precisa de voltar a escrever as suas moradas
 
 O guia, passo a passo (em inglês): https://www.easyway-planner.com/premiers-clients?lang=en
 
-Fala de «customers»: são as suas paragens. Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
+Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
 
 {{signature}}`],
   },

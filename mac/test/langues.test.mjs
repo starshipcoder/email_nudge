@@ -199,7 +199,11 @@ test('EW-91 : les 12 objets de la bienvenue, validés le 07/12, le guide dans sa
       assert.doesNotMatch(corps.replace(/https:\S+/g, ''), /\?|STOP/, `${nom} ${langue}`);
       assert.match(corps, /Easy Way/);
       assert.ok(corps.endsWith('\n\nPrénom'), `${nom} ${langue}`);
-      if (nom === 'bienvenue_livreur' && langue !== 'fr') assert.match(corps, /customers/, `${nom} ${langue}`);
+      // EW-94 : la bienvenue du livreur n'explique plus que « clients » veut dire ses arrêts ; l'aide suit le guide.
+      if (nom === 'bienvenue_livreur') {
+        assert.doesNotMatch(corps, /customers|clients »|arrêts|Stopps|paradas|fermate|paragens|stops/, `${nom} ${langue}`);
+        assert.match(corps, /premiers-clients\?lang=\w+\n\n\S/, `${nom} ${langue}`);
+      }
     }
   }
 });

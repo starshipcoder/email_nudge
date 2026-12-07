@@ -63,7 +63,7 @@ Exemple : scénario « Bienvenue d’un livreur ».
 >
 > Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Il parle de « clients » : ce sont vos arrêts. Si ça bloque, répondez à cet e-mail : je vous aide.
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1549,7 +1549,7 @@ Langue de la personne : français, d'après l'app.
 >
 > Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 >
-> Il parle de « clients » : ce sont vos arrêts. Si ça bloque, répondez à cet e-mail : je vous aide.
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
