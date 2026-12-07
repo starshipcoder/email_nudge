@@ -182,6 +182,17 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
         const raison = gardeFouType(action.type, lireAbonne(await lireRevenueCat(user.revenuecat_id), t), t, action.filtre ?? null);
         if (raison) return bloquer(action, raison, true);
       }
+      // EW-72 : l'e-mail des premiers clients laisse la place au rappel de fin d'essai, qui part dès 60 h avant la fin et ne
+      // retient pas l'écart de 72 h : relu chez RevenueCat, il ne part pas à moins de 60 + 72 h de la fin d'un essai.
+      if (action.type === 'premiers_clients') {
+        if ((await db.lister('crm_actions')).some((a) => a.type === 'essai_j2' && a.user_id === action.user_id && ['prete', 'reportee', 'envoyee'].includes(a.statut))) {
+          return bloquer(action, "rappel de fin d'essai proche", true);
+        }
+        if (user.revenuecat_id) {
+          const ab = lireAbonne(await lireRevenueCat(user.revenuecat_id), t);
+          if (ab.essai_en_cours && new Date(ab.essai_fin).getTime() - t.getTime() < (60 + ECART_HEURES) * 3600 * 1000) return bloquer(action, "rappel de fin d'essai proche", true);
+        }
+      }
       // « Ton bug est corrigé » répond à sa demande, et le rappel de fin d'essai a un moment qui ne se repousse pas
       // (bilan du 25/11) : l'écart de 72 h ne les retient pas. L'essai annulé non plus (fondateur, 08/12 : « si la
       // personne annule, il faut lui envoyer un message rapidement »).

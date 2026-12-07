@@ -4,7 +4,7 @@
 // le réglage envoi_auto l'allume. Une plainte pour courrier indésirable, ou trois rebonds dans une passe, l'éteint seul.
 // Ne partent jamais seuls : une campagne et ses relances (leur texte n'est pas relu un par un), une
 // action « à vérifier » ou à retraduire. Sans retours de livraison lisibles (Resend), rien ne part cette passe.
-export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'onboarding'];
+export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'premiers_clients', 'onboarding'];
 
 // L'heure à Paris, en nombre (toLocaleString en fr-FR rend « 08 h », que Number lit NaN).
 export function heureParis(date) {

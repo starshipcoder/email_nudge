@@ -37,7 +37,7 @@ async function bandeau() {
   }
 }
 
-const TYPES = { essai_j2: 'Fin d’essai', resiliation: 'Résiliation', essai_annule: 'Essai annulé', onboarding: 'Onboarding abandonné', bienvenue: 'Bienvenue', gros: 'Gros utilisateur', campagne_relance: 'Relance de campagne', bug_corrige: 'Bug corrigé', demande_avis: 'Demande d’avis', libre: 'Message' };
+const TYPES = { essai_j2: 'Fin d’essai', resiliation: 'Résiliation', essai_annule: 'Essai annulé', onboarding: 'Onboarding abandonné', bienvenue: 'Bienvenue', premiers_clients: 'Premiers clients (J2)', gros: 'Gros utilisateur', campagne_relance: 'Relance de campagne', bug_corrige: 'Bug corrigé', demande_avis: 'Demande d’avis', libre: 'Message' };
 const ORDRE = ['essai_j2', 'resiliation', 'essai_annule', 'bug_corrige', 'demande_avis', 'bienvenue', 'onboarding', 'gros', 'campagne_relance', 'libre'];
 const resteAvant = (d) => { if (!d) return ''; const h = Math.round((new Date(d) - Date.now()) / 3600000); return h < 0 ? 'échéance passée' : h < 48 ? `il reste ${h} h` : `il reste ${Math.round(h / 24)} j`; };
 
@@ -312,6 +312,20 @@ async function journal() {
     ${lignes.map((l) => `<tr><td>${dateHeure(l.le)}</td><td>${echapper(l.quoi)}</td><td>${echapper(l.rc ?? '')}</td></tr>`).join('')}</tbody></table>` : '<p class="doux">Rien encore.</p>'}</div>`;
 }
 
+// EW-72 : la mesure des premiers clients, recalculée à chaque passe (premiers-clients.mjs, mesurer).
+function carteMesurePremiersClients(m) {
+  const groupe = (g) => (g?.n ? `${g.ajoutes} sur ${g.n} (${String(g.part).replace('.', ',')} %)` : 'personne encore');
+  const ecart = m?.ecart_points === null || m?.ecart_points === undefined ? '—' : `${m.ecart_points > 0 ? '+' : ''}${String(m.ecart_points).replace('.', ',')} points`;
+  return `<div class="carte"><h2>Mesure : les premiers clients</h2>
+    <p>Objectif : que les nouveaux ajoutent leurs premiers clients. On compare la part des nouveaux qui ajoutent au moins un client dans les ${m?.jours ?? 3} jours après l’inscription : le groupe e-mail (bienvenue, puis l’e-mail des premiers clients) face au groupe sans e-mail (une personne sur deux, tirée au hasard, qui ne reçoit ni l’un ni l’autre).</p>
+    <dl class="grille"><dt>Seuil</dt><dd>+${m?.seuil_points ?? 10} points pour le groupe e-mail</dd>
+      <dt>Début</dt><dd>${m?.debut ? date(m.debut) : 'pas commencée : elle commence quand tu rends l’e-mail des premiers clients aux utilisateurs'}</dd>
+      <dt>Lecture</dt><dd>${m?.lecture_le ? `le ${date(m.lecture_le)}, après ${m.semaines} semaines d’envoi` : `après ${m?.semaines ?? 6} semaines d’envoi`}</dd>
+      <dt>Groupe e-mail</dt><dd>${groupe(m?.email)}</dd><dt>Groupe sans e-mail</dt><dd>${groupe(m?.sans_email)}</dd>
+      <dt>Écart</dt><dd>${ecart}${m?.verdict ? ` · ${echapper(m.verdict)}` : ''}</dd></dl>
+    ${m?.en_cours || m?.illisibles ? `<p class="doux">${m.en_cours ?? 0} dans leurs 3 jours, ${m.illisibles ?? 0} illisible(s) dans Mixpanel, pas comptés.</p>` : ''}</div>`;
+}
+
 async function reglages() {
   const r = await api('reglages');
   vue.innerHTML = `<h1>Réglages</h1>
@@ -330,7 +344,9 @@ async function reglages() {
         <td>${essai ? '<span class="puce">En essai</span>' : 'Part aux utilisateurs'}</td>
         <td><button data-sorte="${type}" data-essai="${essai ? '0' : '1'}">${essai ? 'Rendre aux utilisateurs' : 'Mettre en essai'}</button></td></tr>`; }).join('')}</tbody></table>
       ${(r.textes_bienvenue ?? []).length ? `<h3>Les textes de la bienvenue (en français ; les autres langues disent la même chose)</h3>${r.textes_bienvenue.map((t) => `<p class="doux">${echapper(t.pour)}</p><p><strong>${echapper(t.sujet)}</strong></p><pre class="texte">${echapper(t.corps)}</pre>`).join('')}` : ''}
+      ${r.texte_premiers_clients ? `<h3>Le texte des premiers clients, à J2 (en français ; à valider avant de le rendre aux utilisateurs)</h3><p class="doux">Seulement à qui n’a encore ajouté aucun client, une fois, et jamais au groupe sans e-mail.</p><p><strong>${echapper(r.texte_premiers_clients.sujet)}</strong></p><pre class="texte">${echapper(r.texte_premiers_clients.corps)}</pre>` : ''}
       <p class="doux">Pas de lien de désinscription dans l’e-mail (ta décision du 22/11) : la personne se retire en répondant STOP. Pas de bouton « Se désabonner » non plus (ta réponse du 24/11).</p></div>
+    ${carteMesurePremiersClients(r.mesure_premiers_clients)}
     <div class="carte"><h2>Expéditeur</h2><dl class="grille">
       ${[['expediteur', 'Expéditeur', 'Prénom d’Easy Way <adresse@domaine-de-l-app>'], ['repondre_a', 'Réponses à', 'ton adresse'], ['adresse_test', 'Adresse de test', 'reçoit les essais et les utilisateurs de test'], ['signature', 'Signature', 'Prénom, créateur d’Easy Way']]
         .map(([cle, nom, aide]) => `<dt>${nom}</dt><dd><input type="text" data-reglage="${cle}" value="${echapper(r[cle] ?? '')}" placeholder="${aide}"> <span class="message" data-msg="${cle}"></span></dd>`).join('')}

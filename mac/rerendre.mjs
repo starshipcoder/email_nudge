@@ -9,7 +9,7 @@ import { jourFin, rendreAvecTraduction } from './modeles.mjs';
 import { texteDepart, texteEssaiAnnule } from './brouillons.mjs';
 import { texteOnboarding } from './contacter.mjs';
 
-export const SORTES_A_MODELE = ['bienvenue', 'essai_j2', 'essai_annule', 'resiliation', 'onboarding'];
+export const SORTES_A_MODELE = ['bienvenue', 'premiers_clients', 'essai_j2', 'essai_annule', 'resiliation', 'onboarding'];
 const STATUTS = ['prete', 'reportee'];
 
 // Le texte que donnerait le modèle actuel, ou null si l'action ne garde pas ses variables (créée avant EW-95).
@@ -18,6 +18,7 @@ export function texteDuModele(a, signature) {
   switch (a.type) {
     // Avant EW-91, une seule bienvenue : sans `modele`, c'est `bienvenue`.
     case 'bienvenue': return rendreAvecTraduction(a.modele ?? 'bienvenue', a.langue, () => ({ signature }));
+    case 'premiers_clients': return rendreAvecTraduction('premiers_clients', a.langue, () => ({ signature }));
     case 'essai_j2': {
       if (!a.fin) return null;
       return rendreAvecTraduction('essai_j2', a.langue, (lg) => ({ jour_fin: jourFin(a.fin, lg, a.fuseau_pays ?? null), signature }));

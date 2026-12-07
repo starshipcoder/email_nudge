@@ -7,38 +7,44 @@ Simulation : rien ne part d’ici. Fichier produit par `node mac/carte.mjs` ; ne
 ```
 Inscription avec une adresse
 └─ dans les 72 h
-   ├─ ancien utilisateur, nouveau compte .......... aucun
-   ├─ livreur à l’onboarding ...................... Bienvenue du livreur
-   └─ autre métier, ou inconnu .................... Bienvenue
+   ├─ ancien utilisateur, nouveau compte ...................... aucun
+   ├─ groupe sans e-mail, une fois la mesure commencée ........ aucun
+   ├─ livreur à l’onboarding .................................. Bienvenue du livreur
+   └─ autre métier, ou inconnu ................................ Bienvenue
+Nouveau, 2 jours après l’inscription (EW-72)
+├─ groupe sans e-mail (une personne sur deux) ................. aucun
+├─ a déjà ajouté un client, même après la préparation ......... aucun
+├─ essai qui finit avant J2 + 132 h (le rappel passe avant) ... aucun
+└─ sinon ...................................................... Premiers clients
 Essai qui finit dans 2 jours
-├─ a déjà payé ou annulé .......................... aucun
-└─ sinon .......................................... Rappel de fin d’essai
+├─ a déjà payé ou annulé ...................................... aucun
+└─ sinon ...................................................... Rappel de fin d’essai
 Essai arrêté
-├─ carte refusée ou remboursé ..................... aucun
-├─ arrêté par nous ................................ Essai annulé (une ligne), écart : voulu aucun
-├─ a repris ou payé avant l’envoi ................. aucun
+├─ carte refusée ou remboursé ................................. aucun
+├─ arrêté par nous ............................................ Essai annulé (une ligne), écart : voulu aucun
+├─ a repris ou payé avant l’envoi ............................. aucun
 ├─ a répondu au questionnaire de l’app
-│  ├─ trop cher, livreur sur iPhone ............... Essai annulé : Boxy
-│  ├─ trop cher, sinon ............................ Essai annulé : la version gratuite
-│  ├─ les fonctions payantes ne lui servent pas ... Essai annulé : la version gratuite
-│  ├─ plus besoin de l’app ........................ Essai annulé : son activité a changé ?
-│  ├─ il manque des fonctions ..................... Essai annulé : laquelle ?
-│  ├─ trop de bugs ................................ Essai annulé : quel problème ?
-│  ├─ trop lente .................................. Essai annulé : à quel moment ?
-│  ├─ difficile à utiliser ........................ Essai annulé : où était-ce compliqué ?
-│  └─ autre raison ................................ Essai annulé (une ligne)
-└─ sinon .......................................... Essai annulé (une ligne)
+│  ├─ trop cher, livreur sur iPhone ........................... Essai annulé : Boxy
+│  ├─ trop cher, sinon ........................................ Essai annulé : la version gratuite
+│  ├─ les fonctions payantes ne lui servent pas ............... Essai annulé : la version gratuite
+│  ├─ plus besoin de l’app .................................... Essai annulé : son activité a changé ?
+│  ├─ il manque des fonctions ................................. Essai annulé : laquelle ?
+│  ├─ trop de bugs ............................................ Essai annulé : quel problème ?
+│  ├─ trop lente .............................................. Essai annulé : à quel moment ?
+│  ├─ difficile à utiliser .................................... Essai annulé : où était-ce compliqué ?
+│  └─ autre raison ............................................ Essai annulé (une ligne)
+└─ sinon ...................................................... Essai annulé (une ligne)
 Abonnement payant arrêté
-├─ remboursé ou carte refusée ..................... aucun
-├─ arrêté par nous ................................ Résiliation (une ligne), écart : voulu aucun
-├─ a repris, ou a déjà reçu un e-mail de départ ... aucun
-├─ essai oublié (1er débit, < 48 h, sans usage) ... aucun
-├─ a répondu au questionnaire de l’app ............ Résiliation (mêmes réponses que l’essai annulé)
-└─ sinon .......................................... Résiliation (une ligne)
-Bug signalé, puis corrigé dans une version ........ Bug corrigé
+├─ remboursé ou carte refusée ................................. aucun
+├─ arrêté par nous ............................................ Résiliation (une ligne), écart : voulu aucun
+├─ a repris, ou a déjà reçu un e-mail de départ ............... aucun
+├─ essai oublié (1er débit, < 48 h, sans usage) ............... aucun
+├─ a répondu au questionnaire de l’app ........................ Résiliation (mêmes réponses que l’essai annulé)
+└─ sinon ...................................................... Résiliation (une ligne)
+Bug signalé, puis corrigé dans une version .................... Bug corrigé
 Contacts (onboarding)
-├─ ancien utilisateur, nouveau compte ............. aucun
-└─ onboarding pas fini, ni essai ni abonnement .... Onboarding abandonné
+├─ ancien utilisateur, nouveau compte ......................... aucun
+└─ onboarding pas fini, ni essai ni abonnement ................ Onboarding abandonné
 Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → aucun
             72 h entre deux e-mails (sauf le rappel, l’essai annulé et le bug corrigé)
 ```
@@ -78,6 +84,27 @@ Exemple : scénario « Essai iOS utilisé, puis payé ».
 > Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 >
 > Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+### Premiers clients
+
+Exemple : scénario « Nouveau sans aucun client à J2 ».
+
+> **Objet :** Le plus simple pour ajouter vos clients
+>
+> Bonjour,
+>
+> Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+>
+> - dans votre téléphone : importez vos contacts ;
+> - dans un fichier Excel : importez ce fichier ;
+> - dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
+> - sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si quelque chose coince, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -270,6 +297,7 @@ Exemple : scénario « Onboarding abandonné ».
 - Une passe par jour à 9 h (heure de Paris), plus une passe une heure après chaque fait du scénario. Avant J-3, l’histoire est posée sans passe.
 - Le faux RevenueCat rend l’abonnement tiré des mêmes faits ; ce que le vrai RevenueCat répond dans les cas rares (période de grâce, remboursement) n’est pas vérifié.
 - Pour « rien de préparé », la raison est celle de l’étiquette du scénario : le code n’en garde pas de trace.
+- L’e-mail des premiers clients (EW-72) ne se joue que dans ses scénarios « premiers-clients » : ailleurs, l’ajout de clients n’est pas simulé et rien n’est préparé. Le groupe de chaque adresse est le vrai tirage.
 
 ### Hors carte
 
@@ -280,7 +308,7 @@ Exemple : scénario « Onboarding abandonné ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-50 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
+55 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
 
 ### Le tableau
 
@@ -347,6 +375,17 @@ Exemple : scénario « Onboarding abandonné ».
 | Essai annulé sans adresse donnée | N’a jamais donné d’adresse ; démarre un essai et l’annule le lendemain. | aucun | Essai annulé : rien de préparé (aucune adresse : le fondateur est seulement prévenu) |
 | Bienvenue d’un livreur | S’inscrit et dit à l’onboarding qu’il est livreur (EW-91). | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Bienvenue « en essai » (le réglage par défaut) | S’inscrit ; la bienvenue est en essai, comme le veut le réglage par défaut. | aucun | Bienvenue : préparé J0, retenu J0 (en essai : ne part pas aux utilisateurs), expiré J4 |
+| Nouveau sans aucun client à J2 | S’inscrit, sans essai, et n’ajoute aucun client ; groupe e-mail. | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Nouveau sans aucun client à J2 | S’inscrit, sans essai, et n’ajoute aucun client ; groupe e-mail. | Premiers clients (J2) (fr) | préparé J2, retenu J2 (trop tôt), envoyé J3 |
+| Nouveau qui ajoute un client le lendemain | S’inscrit, sans essai, et importe ses clients le lendemain ; groupe e-mail. | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Nouveau qui ajoute un client le lendemain | S’inscrit, sans essai, et importe ses clients le lendemain ; groupe e-mail. | aucun | Premiers clients (J2) : rien de préparé (a déjà ajouté un client) |
+| Nouveau qui ajoute un client après la préparation | S’inscrit, sans essai ; l’e-mail est préparé à J2, retenu par les 72 h, et la personne ajoute un client à J2 midi ; groupe e-mail. | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Nouveau qui ajoute un client après la préparation | S’inscrit, sans essai ; l’e-mail est préparé à J2, retenu par les 72 h, et la personne ajoute un client à J2 midi ; groupe e-mail. | aucun | Premiers clients (J2) : préparé J2, retenu J2 (trop tôt), expiré J2 |
+| Nouveau en essai de 7 jours, sans aucun client | S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Nouveau en essai de 7 jours, sans aucun client | S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
+| Nouveau en essai de 7 jours, sans aucun client | S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. | aucun | Premiers clients (J2) : rien de préparé (le rappel de fin d’essai passe avant : il faudrait partir 60 + 72 h avant la fin de l’essai, soit avant J2) |
+| Nouveau du groupe sans e-mail | S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail. | aucun | Bienvenue : rien de préparé (groupe sans e-mail) |
+| Nouveau du groupe sans e-mail | S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail. | aucun | Premiers clients (J2) : rien de préparé (groupe sans e-mail) |
 | Essai annulé : trop cher, livreur sur iPhone | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; livreur, App Store. | Essai annulé (fr) | préparé J3, envoyé J3 |
 | Essai annulé : trop cher, pas livreur | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; commercial, App Store. | Essai annulé (fr) | préparé J3, envoyé J3 |
 | Essai annulé : trop cher, livreur sur Android | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; livreur, Google Play. | Essai annulé (fr) | préparé J3, envoyé J3 |
@@ -1513,6 +1552,188 @@ Langue de la personne : français, d'après l'app.
 > Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
+
+### Nouveau sans aucun client à J2
+
+Cas du bilan : 2. S’inscrit, sans essai, et n’ajoute aucun client ; groupe e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+**À relire :** La bienvenue partie le matin de l’inscription retient l’e-mail des premiers clients 72 h : il part à J3.
+
+Résultat : Bienvenue, envoyé ; Premiers clients (J2), envoyé (retenu avant : trop tôt).
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue envoyé
+- J2 9 h : Premiers clients (J2) préparé
+- J2 9 h : Premiers clients (J2) retenu : trop tôt
+- J3 9 h : Premiers clients (J2) envoyé
+
+#### Bienvenue : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+#### Premiers clients (J2) : envoyé (retenu avant : trop tôt)
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Le plus simple pour ajouter vos clients
+>
+> Bonjour,
+>
+> Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+>
+> - dans votre téléphone : importez vos contacts ;
+> - dans un fichier Excel : importez ce fichier ;
+> - dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
+> - sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si quelque chose coince, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+### Nouveau qui ajoute un client le lendemain
+
+Cas du bilan : 2. S’inscrit, sans essai, et importe ses clients le lendemain ; groupe e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, envoyé ; Premiers clients (J2), rien de préparé.
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue envoyé
+- J1 11 h : ajoute un premier client (import ou saisie)
+
+#### Bienvenue : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+### Nouveau qui ajoute un client après la préparation
+
+Cas du bilan : 2. S’inscrit, sans essai ; l’e-mail est préparé à J2, retenu par les 72 h, et la personne ajoute un client à J2 midi ; groupe e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, envoyé ; Premiers clients (J2), expiré (retenu avant : trop tôt).
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue envoyé
+- J2 9 h : Premiers clients (J2) préparé
+- J2 9 h : Premiers clients (J2) retenu : trop tôt
+- J2 13 h : ajoute un premier client (import ou saisie)
+- J2 14 h : Premiers clients (J2) expiré
+
+#### Bienvenue : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+#### Premiers clients (J2) : expiré (retenu avant : trop tôt)
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Le plus simple pour ajouter vos clients
+>
+> Bonjour,
+>
+> Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+>
+> - dans votre téléphone : importez vos contacts ;
+> - dans un fichier Excel : importez ce fichier ;
+> - dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
+> - sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si quelque chose coince, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+### Nouveau en essai de 7 jours, sans aucun client
+
+Cas du bilan : 2, 5. S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Premiers clients (J2), rien de préparé.
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue envoyé
+- J0 10 h : essai démarré (App Store, 7 jours)
+- J5 9 h : Rappel de fin d’essai préparé
+- J5 9 h : Rappel de fin d’essai envoyé
+- J7 10 h : fin de l’essai : premier paiement
+
+#### Bienvenue : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+#### Rappel de fin d’essai : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Votre essai Easy Way se termine mardi
+>
+> Bonjour,
+>
+> J'espère qu'Easy Way vous plaît. Votre essai se termine mardi, et l'abonnement démarre ce jour-là.
+>
+> Si quelque chose ne va pas, un court message suffit.
+>
+> Harold
+
+### Nouveau du groupe sans e-mail
+
+Cas du bilan : 2. S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, rien de préparé ; Premiers clients (J2), rien de préparé.
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
 
 ### Essai annulé : trop cher, livreur sur iPhone
 

@@ -18,7 +18,7 @@ const JOUR = 24 * H;
 const HEURE_PASSE = 8; // la passe du jour, à 8 h UTC (9 h à Paris en hiver)
 const PREMIER_JOUR = -3; // avant J-3, l'histoire de la personne est posée, sans passe simulée
 const SIGNATURE = 'Harold';
-export const REGLAGES = { signature: SIGNATURE, envois_coupes: false, a_blanc: false, en_essai: [],
+export const REGLAGES = { signature: SIGNATURE, envois_coupes: false, a_blanc: false, en_essai: [], rendues: ['premiers_clients'],
   expediteur: 'Harold d’Easy Way <bonjour@exemple.fr>', repondre_a: 'harold@exemple.fr', adresse_test: 'test@exemple.fr' };
 
 export const LIMITES = [
@@ -27,6 +27,7 @@ export const LIMITES = [
   'Une passe par jour à 9 h (heure de Paris), plus une passe une heure après chaque fait du scénario. Avant J-3, l’histoire est posée sans passe.',
   'Le faux RevenueCat rend l’abonnement tiré des mêmes faits ; ce que le vrai RevenueCat répond dans les cas rares (période de grâce, remboursement) n’est pas vérifié.',
   'Pour « rien de préparé », la raison est celle de l’étiquette du scénario : le code n’en garde pas de trace.',
+  'L’e-mail des premiers clients (EW-72) ne se joue que dans ses scénarios « premiers-clients » : ailleurs, l’ajout de clients n’est pas simulé et rien n’est préparé. Le groupe de chaque adresse est le vrai tirage.',
 ];
 export const HORS_CARTE = [
   'Les campagnes du fondateur (cas 37) : hors champ, leur texte est écrit à la main.',
@@ -37,7 +38,7 @@ export const HORS_CARTE = [
   'La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.',
 ];
 
-export const NOMS = { essai_j2: 'Rappel de fin d’essai', resiliation: 'Résiliation', essai_annule: 'Essai annulé', bienvenue: 'Bienvenue',
+export const NOMS = { essai_j2: 'Rappel de fin d’essai', resiliation: 'Résiliation', essai_annule: 'Essai annulé', bienvenue: 'Bienvenue', premiers_clients: 'Premiers clients (J2)',
   onboarding: 'Onboarding abandonné', bug_corrige: 'Bug corrigé' };
 const STORES_RC = { ios: 'APP_STORE', android: 'PLAY_STORE' };
 const NOMS_STORES = { ios: 'App Store', android: 'Google Play' };
@@ -263,6 +264,32 @@ export const SCENARIOS = [
     reglages: { en_essai: ['bienvenue'] },
     etapes: [{ j: 0, h: '08:00', fait: 'inscription' }],
     attendu: { bienvenue: 'expiré (retenu avant : en essai : ne part pas aux utilisateurs)' } },
+  // EW-72 : l'e-mail des premiers clients, à J2, à qui n'a ajouté aucun client. Le groupe (e-mail ou sans e-mail) est
+  // le vrai tirage de l'adresse inventée du scénario.
+  { id: 'premiers-clients-j2', titre: 'Nouveau sans aucun client à J2', cas: [2],
+    condition: 'S’inscrit, sans essai, et n’ajoute aucun client ; groupe e-mail.', premiers_clients: true,
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }], jusqu_a: 6,
+    attendu: { bienvenue: 'envoyé', premiers_clients: 'envoyé (retenu avant : trop tôt)' },
+    remarque: 'La bienvenue partie le matin de l’inscription retient l’e-mail des premiers clients 72 h : il part à J3.' },
+  { id: 'premiers-clients-a-ajoute', titre: 'Nouveau qui ajoute un client le lendemain', cas: [2],
+    condition: 'S’inscrit, sans essai, et importe ses clients le lendemain ; groupe e-mail.', premiers_clients: true,
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }, { j: 1, h: '10:00', fait: 'ajoute_client' }], jusqu_a: 6,
+    attendu: { bienvenue: 'envoyé', premiers_clients: 'rien de préparé' }, rien: { premiers_clients: 'a déjà ajouté un client' } },
+  { id: 'premiers-clients-ajoute-apres-preparation', titre: 'Nouveau qui ajoute un client après la préparation', cas: [2],
+    condition: 'S’inscrit, sans essai ; l’e-mail est préparé à J2, retenu par les 72 h, et la personne ajoute un client à J2 midi ; groupe e-mail.', premiers_clients: true,
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }, { j: 2, h: '12:00', fait: 'ajoute_client' }], jusqu_a: 6,
+    attendu: { bienvenue: 'envoyé', premiers_clients: 'expiré (retenu avant : trop tôt)' } },
+  { id: 'premiers-clients-essai', titre: 'Nouveau en essai de 7 jours, sans aucun client', cas: [2, 5],
+    condition: 'S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail.', premiers_clients: true,
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }, { j: 0, fait: 'essai', store: 'ios', jours: 7 }, { j: 7, fait: 'converti' }],
+    attendu: { bienvenue: 'envoyé', premiers_clients: 'rien de préparé', essai_j2: 'envoyé' },
+    rien: { premiers_clients: 'le rappel de fin d’essai passe avant : il faudrait partir 60 + 72 h avant la fin de l’essai, soit avant J2' } },
+  { id: 'premiers-clients-temoin', titre: 'Nouveau du groupe sans e-mail', cas: [2],
+    condition: 'S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail.', premiers_clients: true,
+    reglages: { experience_premiers_clients_debut: '2026-11-01T00:00:00Z' },
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }], jusqu_a: 6,
+    attendu: { bienvenue: 'rien de préparé', premiers_clients: 'rien de préparé' },
+    rien: { bienvenue: 'groupe sans e-mail', premiers_clients: 'groupe sans e-mail' } },
   // Une réponse par objection du questionnaire (fondateur, 26/11) : un scénario par suite de l'e-mail.
   ...[['tooExpensive', 'livreur', 'ios', 'trop cher, livreur sur iPhone'], ['tooExpensive', 'commercial', 'ios', 'trop cher, pas livreur'],
     ['tooExpensive', 'livreur', 'android', 'trop cher, livreur sur Android'], ['noNeedOfPremiumFeature', 'commercial', 'ios', 'fonctions payantes inutiles'],
@@ -288,8 +315,14 @@ export const ARBRE = [
   { si: 'Inscription avec une adresse', enfants: [
     { si: 'dans les 72 h', enfants: [
       { si: 'ancien utilisateur, nouveau compte', donne: null, sorte: 'bienvenue', scenarios: ['ancien-nouveau-compte'] },
+      { si: 'groupe sans e-mail, une fois la mesure commencée', donne: null, sorte: 'bienvenue', scenarios: ['premiers-clients-temoin'] },
       { si: 'livreur à l’onboarding', donne: 'Bienvenue du livreur', sorte: 'bienvenue', modele: 'bienvenue_livreur', scenarios: ['bienvenue-livreur'] },
       { si: 'autre métier, ou inconnu', donne: 'Bienvenue', sorte: 'bienvenue', modele: 'bienvenue', scenarios: ['essai-ios-utilise'] }] }] },
+  { si: 'Nouveau, 2 jours après l’inscription (EW-72)', enfants: [
+    { si: 'groupe sans e-mail (une personne sur deux)', donne: null, sorte: 'premiers_clients', scenarios: ['premiers-clients-temoin'] },
+    { si: 'a déjà ajouté un client, même après la préparation', donne: null, sorte: 'premiers_clients', scenarios: ['premiers-clients-a-ajoute', 'premiers-clients-ajoute-apres-preparation'] },
+    { si: 'essai qui finit avant J2 + 132 h (le rappel passe avant)', donne: null, sorte: 'premiers_clients', scenarios: ['premiers-clients-essai'] },
+    { si: 'sinon', donne: 'Premiers clients', sorte: 'premiers_clients', modele: 'premiers_clients', scenarios: ['premiers-clients-j2'] }] },
   { si: 'Essai qui finit dans 2 jours', enfants: [
     { si: 'a déjà payé ou annulé', donne: null, sorte: 'essai_j2', scenarios: ['annule-avant-la-passe'] },
     { si: 'sinon', donne: 'Rappel de fin d’essai', sorte: 'essai_j2', modele: 'essai_j2', scenarios: ['essai-ios-utilise'] }] },
@@ -424,6 +457,7 @@ export function etatA(sc, t) {
         event: { contexts: { feedback: { name: e.user ? rc : null, contact_email: adresseDe(sc), message: x.texte }, os: { name: 'iOS' } }, release: 'com.starshipcoder.contactonmap@7.6.8' } });
     } else if (x.fait === 'en_vente') e.versions[x.plateforme] = { version: x.version, mise_en_vente_le: iso(x.t) };
     else if (x.fait === 'ouvre_app') { e.ouvertures.push(x.t); if (e.user) e.user.last_action_at = iso(x.t); }
+    else if (x.fait === 'ajoute_client') { e.clients_t ??= x.t; if (e.user) e.user.contacts_total = (e.user.contacts_total ?? 0) + 1; }
   }
   return e;
 }
@@ -500,6 +534,7 @@ function direEtape(x) {
     case 'bug_note': return `le fondateur note le bug corrigé en ${x.version} (« ${x.titre} »)`;
     case 'en_vente': return `la version ${x.version} est en vente sur ${NOMS_STORES[x.plateforme]}`;
     case 'ouvre_app': return 'rouvre l’app';
+    case 'ajoute_client': return 'ajoute un premier client (import ou saisie)';
     default: return x.fait;
   }
 }
@@ -524,6 +559,13 @@ export async function derouler(sc, { langue = null } = {}) {
   const porte = porteEnvoi({ db, envoyerResend: resend.envoyer, lireRevenueCat, maintenant: () => new Date(t) });
   const bg = bugs(db, { maintenant: () => new Date(t), lireRetours: async () => etape().retours, lireVersions: async () => etape().versions,
     paysPour: async () => dossierPour(rc)?.pays ?? null });
+  // EW-72 : un client ajouté se lit dans la fiche Firebase tout de suite (contacts_total), dans la base Mixpanel le
+  // lendemain (elle reçoit la veille chaque nuit). Seulement dans les scénarios des premiers clients.
+  const clientsEntre = sc.premiers_clients ? (r, depuis, jusqua) => {
+    if (r !== rc) return null;
+    const c = etape().clients_t;
+    return c !== undefined && c >= depuis && c <= jusqua && c < debutDuJour(t);
+  } : null;
 
   const chronologie = [];
   const suivi = new Map(); // action → { prepare, evenements: [], retenus: [] }
@@ -569,7 +611,7 @@ export async function derouler(sc, { langue = null } = {}) {
     // La base Mixpanel du Mac reçoit chaque nuit la veille ; la fiche Firebase dit une annulation en temps réel (EW-55).
     const visibles = e.faits.filter((f) => debutDuJour(f.temps) < debutDuJour(t) && f.temps >= t - 30 * JOUR);
     const parFiche = await faitsDesFiches(await db.lister('users'), lireRevenueCat, new Date(t));
-    const r = await preparer({ db, faits: [...visibles, ...parFiche], tournees, maintenant: new Date(t), dossierPour });
+    const r = await preparer({ db, faits: [...visibles, ...parFiche], tournees, maintenant: new Date(t), dossierPour, clientsEntre });
     await preparerContacts({ db, dossierPour, maintenant: new Date(t) });
     await bg.preparer();
     for (const s of r.sans_inscrit ?? []) {
@@ -621,7 +663,7 @@ export async function derouler(sc, { langue = null } = {}) {
 async function syncBase(db, sc, e, t, cle) {
   if (e.user) {
     const ab = lireAbonne({ subscriber: { subscriptions: e.subs } }, new Date(t));
-    await db.ecrire('users', e.user.id, { ...e.user, trial_active: ab.essai_en_cours, subscription_active: ab.payant_actif });
+    await db.ecrire('users', e.user.id, { ...e.user, trial_active: ab.essai_en_cours, subscription_active: ab.payant_actif, trial_end_date: ab.essai_fin });
   }
   if (Object.keys(e.fiche).length) await db.ecrire('crm_fiches', cle, { user_id: adresseDe(sc), ...e.fiche });
 }

@@ -1,5 +1,5 @@
 // Ce que la page de suivi sait faire, au-dessus d'un client Firestore (vrai ou en mémoire pour les tests).
-import { EN_ESSAI_PAR_DEFAUT, SORTES_AUTO } from './sortes.mjs';
+import { EN_ESSAI_PAR_DEFAUT, SORTES_AUTO, listeEnEssai } from './sortes.mjs';
 export const CHAMPS_USERS = ['first_name', 'phone_number', 'locale', 'role', 'needs', 'revenuecat_id', 'created_at',
   'onboarding_complete', 'paywall_passed', 'trial_active', 'trial_start_date', 'trial_end_date', 'subscription_active',
   'plan', 'churned_at', 'routes_created', 'contacts_total', 'visits_logged', 'is_test_user', 'last_action_at'];
@@ -106,7 +106,8 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
     // Au premier lancement, les envois sont coupés et le mode à blanc est mis.
     async reglages() {
       const r = await db.lire('crm_reglages', 'general');
-      if (r) return { ...REGLAGES_PAR_DEFAUT, ...r };
+      // La liste montrée compte aussi une sorte nouvelle jamais rendue par le fondateur (sortes.mjs, NOUVELLES_EN_ESSAI).
+      if (r) return { ...REGLAGES_PAR_DEFAUT, ...r, en_essai: listeEnEssai(r) };
       await db.ecrire('crm_reglages', 'general', { ...REGLAGES_PAR_DEFAUT, maj_le: maintenant() });
       return { ...REGLAGES_PAR_DEFAUT };
     },
@@ -141,9 +142,16 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
       if (cle === 'en_essai') {
         const type = String(valeur?.type ?? '');
         if (!SORTES_AUTO.includes(type) || typeof valeur?.essai !== 'boolean') throw new Error('Sorte d’e-mail inconnue.');
-        const avant = (await this.reglages()).en_essai;
+        const actuels = await this.reglages();
+        const avant = actuels.en_essai;
         const en_essai = valeur.essai ? [...new Set([...avant, type])] : avant.filter((t) => t !== type);
-        await db.ecrire('crm_reglages', 'general', { en_essai, maj_le: maintenant() });
+        // `rendues` garde ce que le fondateur a rendu lui-même : une sorte nouvelle n'en sort qu'ainsi (NOUVELLES_EN_ESSAI).
+        const dejaRendues = Array.isArray(actuels.rendues) ? actuels.rendues : [];
+        const rendues = valeur.essai ? dejaRendues.filter((t) => t !== type) : [...new Set([...dejaRendues, type])];
+        // EW-72 : la mesure des premiers clients commence le jour où le fondateur rend l'e-mail aux utilisateurs, une fois.
+        const debut = type === 'premiers_clients' && !valeur.essai && !actuels.experience_premiers_clients_debut
+          ? { experience_premiers_clients_debut: maintenant() } : {};
+        await db.ecrire('crm_reglages', 'general', { en_essai, rendues, ...debut, maj_le: maintenant() });
         await journaliser(`${type} : ${valeur.essai ? 'en essai' : 'part aux utilisateurs'}`, null);
         return this.reglages();
       }

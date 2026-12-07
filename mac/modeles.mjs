@@ -171,6 +171,96 @@ Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
 
 {{signature}}`],
   },
+  // L'e-mail des premiers clients (EW-72), à J2, seulement à qui n'a encore ajouté aucun client : une seule chose à
+  // faire, partir de là où sont ses clients, et l'aide offerte en fin, sans question (fondateur, 04/12). La bienvenue
+  // dit qu'on n'a rien à ressaisir ; celui-ci donne la façon la plus simple pour chaque endroit. Texte à valider par le
+  // fondateur : la sorte reste en essai jusqu'à son oui (sortes.mjs, NOUVELLES_EN_ESSAI).
+  premiers_clients: {
+    fr: ['Le plus simple pour ajouter vos clients', `Bonjour,
+
+Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+
+- dans votre téléphone : importez vos contacts ;
+- dans un fichier Excel : importez ce fichier ;
+- dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
+- sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
+
+Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+
+Si quelque chose coince, répondez à cet e-mail : je vous aide.
+
+{{signature}}`],
+    en: ['The simplest way to add your customers', `Hello,
+
+The simplest way to add your customers depends on where they are today:
+
+- in your phone: import your contacts;
+- in an Excel file: import that file;
+- in your CRM: export them to an Excel file, then import it;
+- on a list of addresses: copy it, then paste it into the app.
+
+The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
+
+If anything gets in the way, reply to this email and I'll help you.
+
+{{signature}}`],
+    de: ['So fügen Sie Ihre Kunden am einfachsten hinzu', `Hallo,
+
+wie Sie Ihre Kunden am einfachsten hinzufügen, hängt davon ab, wo sie heute sind:
+
+- in Ihrem Handy: Importieren Sie Ihre Kontakte.
+- in einer Excel-Datei: Importieren Sie diese Datei.
+- in Ihrem CRM: Exportieren Sie sie als Excel-Datei und importieren Sie diese.
+- auf einer Adressliste: Kopieren Sie sie und fügen Sie sie in die App ein.
+
+Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Wenn etwas hakt, antworten Sie auf diese E-Mail, ich helfe Ihnen.
+
+{{signature}}`],
+    es: ['La forma más sencilla de añadir sus clientes', `Hola:
+
+La forma más sencilla de añadir sus clientes depende de dónde estén hoy:
+
+- en su teléfono: importe sus contactos;
+- en un archivo de Excel: importe ese archivo;
+- en su CRM: expórtelos a un archivo de Excel y luego impórtelo;
+- en una lista de direcciones: cópiela y péguela en la app.
+
+La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Si algo se le complica, responda a este correo y le ayudo.
+
+{{signature}}`],
+    it: ['Il modo più semplice per aggiungere i suoi clienti', `Buongiorno,
+
+il modo più semplice per aggiungere i suoi clienti dipende da dove si trovano oggi:
+
+- nel suo telefono: importi i suoi contatti;
+- in un file Excel: importi quel file;
+- nel suo CRM: li esporti in un file Excel, poi lo importi;
+- in un elenco di indirizzi: lo copi, poi lo incolli nell'app.
+
+La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Se qualcosa non va, risponda a questa e-mail: la aiuto io.
+
+{{signature}}`],
+    pt: ['A forma mais simples de adicionar os seus clientes', `Olá,
+
+A forma mais simples de adicionar os seus clientes depende de onde eles estão hoje:
+
+- no seu telefone: importe os seus contactos;
+- num ficheiro Excel: importe esse ficheiro;
+- no seu CRM: exporte-os para um ficheiro Excel e depois importe-o;
+- numa lista de moradas: copie-a e depois cole-a na app.
+
+O guia, passo a passo (em inglês): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Se alguma coisa não correr bem, responda a este e-mail e eu ajudo.
+
+{{signature}}`],
+  },
   // Fondateur, 26/11 : « je », plus direct (brique emails-utilisateurs).
   bug_corrige: {
     fr: ['Le problème que vous avez signalé est corrigé', `Bonjour,
@@ -257,6 +347,11 @@ export function apercuBienvenue(signature) {
   const variables = { signature: signature || '(ta signature, à régler plus bas)' };
   return [{ pour: 'Tous les métiers, sauf livreur', ...rendre('bienvenue', 'fr', variables) },
     { pour: 'Livreurs (métier déclaré à l’onboarding)', ...rendre('bienvenue_livreur', 'fr', variables) }];
+}
+
+// Le texte français de l'e-mail des premiers clients (EW-72), montré sur la carte des Réglages pour sa validation.
+export function apercuPremiersClients(signature) {
+  return rendre('premiers_clients', 'fr', { signature: signature || '(ta signature, à régler plus bas)' });
 }
 
 // Le même e-mail rendu en français, pour la relecture du fondateur (rien si l'e-mail est déjà en français).

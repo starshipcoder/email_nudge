@@ -5,6 +5,7 @@ import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
 import { aUtiliseEssai, ancienUtilisateur, departApresPremierDebit, resumer } from './dossier.mjs';
 import { estLivreur, suiteEssai, texteDepart, texteEssaiAnnule } from './brouillons.mjs';
 import { langueDePersonne } from './langues.mjs';
+import { AGE_J2, AVANT_FIN_ESSAI, ECHEANCE_J2, EXPERIENCE, aDejaDesClients, dansLExperience, groupeDe } from './premiers-clients.mjs';
 
 const H = 3600 * 1000;
 // Fin d'essai entre 26 h et 60 h d'ici : Apple peut prélever dans les 24 h avant la fin (bilan du 25/11), le rappel doit
@@ -142,6 +143,46 @@ export function raisonSansBienvenue(u, { fiche = {}, actions = [] }) {
   return null;
 }
 
+// EW-72 : l'e-mail des premiers clients. Les nouveaux (adresse donnée, ni test) inscrits depuis moins de 4 jours : ceux
+// qui reçoivent un groupe, et parmi eux, à partir de J2, ceux à qui l'e-mail est préparé.
+export function nouveauxPremiersClients(inscrits, maintenant) {
+  const t = maintenant.getTime();
+  return inscrits.filter((u) => ADRESSE.test(String(u.id)) && u.created_at && !u.is_test_user)
+    .filter((u) => { const age = t - new Date(u.created_at).getTime(); return age >= 0 && age <= ECHEANCE_J2; });
+}
+
+// L'échéance : J4, ou plus tôt si l'essai finit : il doit partir 60 + 72 h avant la fin, pour que le rappel de fin
+// d'essai (qui part dès 60 h avant et ne retient pas l'écart de 72 h) ne tombe jamais dans ses 72 h.
+export function echeancePremiersClients(u) {
+  const j4 = new Date(u.created_at).getTime() + ECHEANCE_J2;
+  const fin = u.trial_end_date ? new Date(u.trial_end_date).getTime() : NaN;
+  return new Date(Number.isFinite(fin) ? Math.min(j4, fin - AVANT_FIN_ESSAI) : j4);
+}
+
+// Pourquoi l'e-mail des premiers clients n'est pas préparé (ou expire) pour cette personne ; null s'il l'est.
+// clients : aDejaDesClients (true, false, ou null quand on ne sait pas).
+export function raisonSansPremiersClients(u, { fiche = {}, actions = [], clients, maintenant }) {
+  const cle = cleUtilisateur(u.id);
+  if (groupeDe(cle) !== 'email') return 'groupe sans e-mail';
+  if (fiche.desinscrit || fiche.adresse_invalide) return 'ne reçoit plus';
+  if (clients === true) return 'a déjà ajouté un client';
+  if (clients !== false) return 'ajout de clients illisible';
+  const siens = actions.filter((a) => a.user_id && cleUtilisateur(a.user_id) === cle);
+  if (u.churned_at || siens.some((a) => ['essai_annule', 'resiliation'].includes(a.type))) return 'parti';
+  // Le rappel de fin d'essai est déjà là : l'e-mail des premiers clients lui laisse la place.
+  if (siens.some((a) => a.type === 'essai_j2' && ['prete', 'reportee', 'envoyee'].includes(a.statut))) return 'rappel de fin d\'essai proche';
+  if (echeancePremiersClients(u) <= maintenant) return 'rappel de fin d\'essai proche';
+  return null;
+}
+
+export function actionPremiersClients(u, { signature, maintenant, pays = null, choix = null }) {
+  const l = langueDePersonne({ locale: u.locale, pays, choix });
+  const { sujet, corps, traduction_fr } = rendreAvecTraduction('premiers_clients', l.langue, () => ({ signature }));
+  return { id: `premiers_clients__${cleUtilisateur(u.id)}`, type: 'premiers_clients', user_id: u.id, statut: 'prete', sujet, corps, langue: l.langue,
+    langue_source: l.source, ...(l.pays ? { pays: l.pays } : {}), ...(traduction_fr ? { traduction_fr } : {}), groupe: 'email',
+    echeance: echeancePremiersClients(u), cree_le: maintenant };
+}
+
 // Q-EW-69 (fondateur, 23/11, redit le 06/12) : parti juste après son 1er débit sans avoir utilisé l'app pendant l'essai,
 // il a oublié l'essai, on ne lui écrit rien ; s'il l'a utilisée, le même e-mail que les autres, sans phrase sur le
 // remboursement. Un doute (usage illisible, débit pas encore dans la base) devient un point à vérifier avant l'envoi.
@@ -207,16 +248,19 @@ export function actionDe(c, { tournees, signature, maintenant, dossierPour = nul
 
 // Une passe : crée les actions qui n'existent pas encore (le même identifiant ne se crée jamais deux fois),
 // et passe en « expirée » celles dont l'échéance est passée.
-export async function preparer({ db, faits, tournees, maintenant = new Date(), dossierPour = null }) {
+// clientsEntre(rc, depuisMs, jusquaMs) : a-t-il ajouté un client (premiers-clients.mjs, lecteurClients) ; sans lui,
+// l'e-mail des premiers clients ne se prépare pas (on ne sait pas qui n'a aucun client).
+export async function preparer({ db, faits, tournees, maintenant = new Date(), dossierPour = null, clientsEntre = null }) {
   const reglages = (await db.lire('crm_reglages', 'general')) ?? {};
   if (!reglages.signature) return { creees: 0, expirees: 0, raison: 'signature à régler' };
   // Les champs du questionnaire : la réponse envoyée par l'app passe avant Mixpanel dans le dossier (INT-EW-79).
-  const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'role', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at', 'churned_at']);
+  const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'role', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at', 'churned_at',
+    'contacts_total', 'trial_end_date']);
   // Une fiche désinscrite ailleurs (plainte, « STOP » du relais Gmail) : son adresse est gardée arrêtée à chaque passe.
   await rattraperArrets(db, maintenant);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
   const choixLangue = (cle) => fiches.get(cle)?.langue ?? null;
-  let creees = 0; let erreurs = 0; let sansEcrire = 0; let anciens = 0; let dejaContactes = 0;
+  let creees = 0; let erreurs = 0; let sansEcrire = 0; let anciens = 0; let dejaContactes = 0; let sansEmail = 0;
   const existantes = new Map((await db.lister('crm_actions')).map((a) => [a.id, a]));
   const arretees = await adressesArretees(db, fiches.values());
   for (const c of candidats(faits, inscrits, maintenant)) {
@@ -245,6 +289,8 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       const fiche = fiches.get(cleUtilisateur(u.id)) ?? {};
       // Un désinscrit ou une adresse en rebond : pas d'action (la porte l'aurait bloquée, mais elle s'affichait et sonnait).
       if (existantes.has(`bienvenue__${cleUtilisateur(u.id)}`) || fiche.desinscrit || fiche.adresse_invalide || arretees.has(cleAdresse(u.id))) continue;
+      // EW-72 : une fois la mesure commencée, le groupe sans e-mail ne reçoit pas de bienvenue.
+      if (dansLExperience(reglages, u.created_at) && groupeDe(cleUtilisateur(u.id)) === 'sans_email') { sansEmail += 1; continue; }
       // Déjà contacté ou parti : pas de bienvenue (BUG-EW-18).
       if (raisonSansBienvenue(u, { fiche, actions: [...existantes.values()] })) { dejaContactes += 1; continue; }
       // Un dossier illisible ne casse pas la passe (expiration comprise), comme `dossierSur` dans contacter.mjs.
@@ -258,6 +304,30 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       }
     }
   }
+  // EW-72 : chaque nouveau reçoit son groupe, gardé une fois pour toutes ; à J2, l'e-mail des premiers clients est préparé
+  // pour le groupe e-mail, s'il n'a encore ajouté aucun client.
+  const sesClients = (u) => aDejaDesClients(u, clientsEntre, maintenant);
+  let premiersClients = 0; let premiersIllisibles = 0;
+  for (const u of nouveauxPremiersClients(inscrits, maintenant)) {
+    const cle = cleUtilisateur(u.id);
+    let dossier = null;
+    if (u.revenuecat_id) { try { dossier = dossierPour?.(u.revenuecat_id, u) ?? null; } catch { dossier = null; } }
+    // Un ancien utilisateur qui a recréé un compte n'est pas un nouveau : ni groupe, ni e-mail.
+    if (ancienUtilisateur(dossier, u)) continue;
+    const groupe = groupeDe(cle);
+    try { await db.creer('crm_groupes', cle, { experience: EXPERIENCE, groupe, inscrit_le: new Date(u.created_at), rc: u.revenuecat_id ?? null, cree_le: maintenant }); }
+    catch (erreur) { if (!/existe déjà/.test(String(erreur?.message))) erreurs += 1; }
+    const id = `premiers_clients__${cle}`;
+    if (groupe !== 'email' || existantes.has(id) || arretees.has(cleAdresse(u.id))) continue;
+    if (maintenant.getTime() - new Date(u.created_at).getTime() < AGE_J2) continue;
+    const clients = sesClients(u);
+    const raison = raisonSansPremiersClients(u, { fiche: fiches.get(cle) ?? {}, actions: [...existantes.values()], clients, maintenant });
+    if (raison) { if (raison === 'ajout de clients illisible') premiersIllisibles += 1; continue; }
+    const { id: _id, ...champs } = actionPremiersClients(u, { signature: reglages.signature, maintenant, pays: dossier?.pays ?? null, choix: choixLangue(cle) });
+    try { await db.creer('crm_actions', id, champs); existantes.set(id, { id, ...champs }); creees += 1; premiersClients += 1; } catch (erreur) {
+      if (!/existe déjà/.test(String(erreur?.message))) erreurs += 1;
+    }
+  }
   let expirees = 0;
   const actions = await db.lister('crm_actions');
   const parCle = new Map(inscrits.map((u) => [cleUtilisateur(u.id), u]));
@@ -266,6 +336,19 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
     if (a.echeance && new Date(a.echeance) < maintenant) {
       await db.ecrire('crm_actions', a.id, { statut: 'expiree', maj_le: maintenant });
       expirees += 1;
+      continue;
+    }
+    // L'e-mail des premiers clients expire si la personne a ajouté un client ou est partie depuis (EW-72). Un ajout
+    // illisible ne le fait pas expirer : il a été préparé sur une lecture sûre.
+    if (a.type === 'premiers_clients' && a.user_id) {
+      const cle = cleUtilisateur(a.user_id);
+      const u = parCle.get(cle) ?? { id: a.user_id };
+      const clients = sesClients(u);
+      const raison = raisonSansPremiersClients({ ...u, created_at: u.created_at ?? a.cree_le }, { fiche: fiches.get(cle) ?? {}, actions: actions.filter((x) => x.id !== a.id), clients: clients ?? false, maintenant });
+      if (raison && raison !== 'groupe sans e-mail') {
+        await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison: `pas d'e-mail des premiers clients : ${raison}`, maj_le: maintenant });
+        expirees += 1;
+      }
       continue;
     }
     // Une bienvenue déjà prête expire si la personne a été contactée ou est partie depuis (BUG-EW-18), ou si le relevé
@@ -285,5 +368,7 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       }
     }
   }
-  return { creees, expirees, ...(dejaContactes ? { bienvenues_evitees: dejaContactes } : {}), ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), ...(anciens ? { anciens } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
+  return { creees, expirees, ...(dejaContactes ? { bienvenues_evitees: dejaContactes } : {}),
+    ...(premiersClients ? { premiers_clients: premiersClients } : {}), ...(premiersIllisibles ? { premiers_clients_illisibles: premiersIllisibles } : {}),
+    ...(sansEmail ? { groupe_sans_email: sansEmail } : {}), ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), ...(anciens ? { anciens } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
 }

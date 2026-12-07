@@ -22,7 +22,8 @@ import { remettreAJour } from './rerendre.mjs';
 import { relireLivraisons, resendLecture } from './livraison.mjs';
 import { envoyerNtfy } from './notif.mjs';
 import { cleUtilisateur } from './envoi.mjs';
-import { apercuBienvenue } from './modeles.mjs';
+import { apercuBienvenue, apercuPremiersClients } from './modeles.mjs';
+import { garderMesure, lecteurClients } from './premiers-clients.mjs';
 import { carte as carteDesEmails } from './carte.mjs';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -57,7 +58,13 @@ export async function passeDuMac(db) {
       const dossierPour = (rc, user = null) => (rc ? dossierDe({ rc, sources, maintenant: new Date(), user }) : null);
       // Une base de plus d'un jour et demi : les textes n'affirment rien sur l'usage sans relecture (audit du 22/11).
       const enRetard = !sources.fin || Date.now() - sources.fin * 1000 > 36 * 3600000;
-      const r = await preparer({ db, faits, tournees: tourneesPar(lecteur, carte), maintenant: new Date(), dossierPour });
+      // EW-72 : qui a ajouté un client, lu dans la base Mixpanel du Mac, pour l'e-mail des premiers clients et sa mesure.
+      const clientsEntre = lecteurClients(sources, new Date());
+      const r = await preparer({ db, faits, tournees: tourneesPar(lecteur, carte), maintenant: new Date(), dossierPour, clientsEntre });
+      try {
+        const m = await garderMesure({ db, clientsEntre, maintenant: new Date(), finBaseMs: sources.fin ? sources.fin * 1000 : null });
+        r.mesure_premiers_clients = { email: m.email.n, sans_email: m.sans_email.n, ecart_points: m.ecart_points };
+      } catch (e) { r.mesure_premiers_clients = `erreur : ${e.message}`; }
       // Piste 4 (EW-46) : la relance d'onboarding abandonné et les gros utilisateurs à contacter, prêtes, jamais envoyées d'ici.
       let contacts;
       try { contacts = await preparerContacts({ db, dossierPour, maintenant: new Date() }); } catch (e) { contacts = { erreur: e.message }; }
@@ -229,7 +236,10 @@ export function application(s, { port, porte = null, preparerMaintenant = null, 
       }
       if (route === 'GET /api/reglages') {
         const r = await s.reglages();
-        return json(res, 200, { ...r, sortes_auto: SORTES_AUTO, textes_bienvenue: apercuBienvenue(r.signature) });
+        // EW-72 : le texte de l'e-mail des premiers clients, à valider, et sa mesure, gardée par la passe.
+        const mesure = db ? await db.lire('crm_mesures', 'premiers_clients').catch(() => null) : null;
+        return json(res, 200, { ...r, sortes_auto: SORTES_AUTO, textes_bienvenue: apercuBienvenue(r.signature),
+          texte_premiers_clients: apercuPremiersClients(r.signature), mesure_premiers_clients: mesure });
       }
       if (route === 'POST /api/reglages') {
         const { cle, valeur } = await lireCorps(req);
