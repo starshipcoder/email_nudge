@@ -3,7 +3,7 @@
 import { adressesArretees, cleAdresse, cleUtilisateur, rattraperArrets } from './envoi.mjs';
 import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
 import { aUtiliseEssai, departApresPremierDebit, resumer } from './dossier.mjs';
-import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
+import { brouillonDepart, brouillonEssaiAnnule, estLivreur } from './brouillons.mjs';
 import { langueDePersonne } from './langues.mjs';
 
 const H = 3600 * 1000;
@@ -120,10 +120,12 @@ export function bienvenues(inscrits, maintenant) {
     .filter((u) => { const age = t - new Date(u.created_at).getTime(); return age >= 0 && age <= FENETRE_BIENVENUE; });
 }
 
-export function actionBienvenue(u, { signature, maintenant, pays = null, choix = null }) {
+// EW-91 : le livreur (métier de l'onboarding) reçoit `bienvenue_livreur` ; un autre métier, inconnu ou absent, `bienvenue`.
+export function actionBienvenue(u, { signature, maintenant, pays = null, choix = null, dossier = null }) {
   const l = langueDePersonne({ locale: u.locale, pays, choix });
-  const { sujet, corps, traduction_fr } = rendreAvecTraduction('bienvenue', l.langue, () => ({ signature }));
-  return { id: `bienvenue__${cleUtilisateur(u.id)}`, type: 'bienvenue', user_id: u.id, statut: 'prete', sujet, corps, langue: l.langue,
+  const modele = estLivreur(dossier, u) ? 'bienvenue_livreur' : 'bienvenue';
+  const { sujet, corps, traduction_fr } = rendreAvecTraduction(modele, l.langue, () => ({ signature }));
+  return { id: `bienvenue__${cleUtilisateur(u.id)}`, type: 'bienvenue', modele, user_id: u.id, statut: 'prete', sujet, corps, langue: l.langue,
     langue_source: l.source, ...(l.pays ? { pays: l.pays } : {}), ...(traduction_fr ? { traduction_fr } : {}),
     echeance: new Date(new Date(u.created_at).getTime() + FENETRE_BIENVENUE), cree_le: maintenant };
 }
@@ -192,7 +194,7 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
   const reglages = (await db.lire('crm_reglages', 'general')) ?? {};
   if (!reglages.signature) return { creees: 0, expirees: 0, raison: 'signature à régler' };
   // Les champs du questionnaire : la réponse envoyée par l'app passe avant Mixpanel dans le dossier (INT-EW-79).
-  const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
+  const inscrits = await db.lister('users', ['revenuecat_id', 'locale', 'role', 'is_test_user', 'created_at', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
   // Une fiche désinscrite ailleurs (plainte, « STOP » du relais Gmail) : son adresse est gardée arrêtée à chaque passe.
   await rattraperArrets(db, maintenant);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
@@ -227,9 +229,9 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       // Un désinscrit ou une adresse en rebond : pas d'action (la porte l'aurait bloquée, mais elle s'affichait et sonnait).
       if (existantes.has(`bienvenue__${cleUtilisateur(u.id)}`) || fiche.desinscrit || fiche.adresse_invalide || arretees.has(cleAdresse(u.id))) continue;
       // Un dossier illisible ne casse pas la passe (expiration comprise), comme `dossierSur` dans contacter.mjs.
-      let pays = null;
-      if (u.revenuecat_id) { try { pays = dossierPour?.(u.revenuecat_id, u)?.pays ?? null; } catch { pays = null; } }
-      const { id, ...champs } = actionBienvenue(u, { signature: reglages.signature, maintenant, pays, choix: choixLangue(cleUtilisateur(u.id)) });
+      let dossier = null;
+      if (u.revenuecat_id) { try { dossier = dossierPour?.(u.revenuecat_id, u) ?? null; } catch { dossier = null; } }
+      const { id, ...champs } = actionBienvenue(u, { signature: reglages.signature, maintenant, pays: dossier?.pays ?? null, dossier, choix: choixLangue(cleUtilisateur(u.id)) });
       try { await db.creer('crm_actions', id, champs); existantes.set(id, { id, ...champs }); creees += 1; } catch (erreur) {
         if (!/existe déjà/.test(String(erreur?.message))) erreurs += 1;
       }

@@ -22,6 +22,7 @@ test('chaque modèle et chaque brouillon apparaît dans au moins un scénario', 
   const vu = {
     essai_j2: emails.some((m) => m.type === 'essai_j2'),
     bienvenue: emails.some((m) => m.type === 'bienvenue' && fr(m) === rendre('bienvenue', 'fr', { signature: 'Harold' }).corps),
+    bienvenue_livreur: emails.some((m) => m.type === 'bienvenue' && fr(m) === rendre('bienvenue_livreur', 'fr', { signature: 'Harold' }).corps),
     bug_corrige: emails.some((m) => m.type === 'bug_corrige' && fr(m).startsWith(MODELES.bug_corrige.fr[1].split('{{')[0])),
     DEPART: emails.some((m) => m.type === 'resiliation' && (fr(m).includes(DEPART.fr.ligne) || fr(m).includes(DEPART.fr.merci))),
     ESSAI_COURT: emails.some((m) => m.type === 'essai_annule' && fr(m).includes(ESSAI_COURT.fr.corps)),
@@ -37,6 +38,7 @@ test('chaque modèle et chaque brouillon apparaît dans au moins un scénario', 
 const MODELE_FR = (nom) => rendre(nom, 'fr', { signature: 'Harold' }).corps;
 const utilise = {
   bienvenue: (m) => m.type === 'bienvenue' && m.texte_fr.corps === MODELE_FR('bienvenue'),
+  bienvenue_livreur: (m) => m.type === 'bienvenue' && m.texte_fr.corps === MODELE_FR('bienvenue_livreur'),
   essai_j2: (m) => m.type === 'essai_j2' && m.texte_fr.corps.startsWith(MODELES.essai_j2.fr[1].split('{{')[0]),
   bug_corrige: (m) => m.type === 'bug_corrige' && m.texte_fr.corps.startsWith(MODELES.bug_corrige.fr[1].split('{{')[0]),
   DEPART: (m) => m.type === 'resiliation' && (m.texte_fr.corps.includes(DEPART.fr.ligne) || m.texte_fr.corps.includes(DEPART.fr.merci)),

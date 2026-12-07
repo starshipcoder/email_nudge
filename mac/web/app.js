@@ -329,7 +329,7 @@ async function reglages() {
       <table><tbody>${(r.sortes_auto ?? []).map((type) => { const essai = (r.en_essai ?? []).includes(type); return `<tr><td>${TYPES[type] ?? type}</td>
         <td>${essai ? '<span class="puce">En essai</span>' : 'Part aux utilisateurs'}</td>
         <td><button data-sorte="${type}" data-essai="${essai ? '0' : '1'}">${essai ? 'Rendre aux utilisateurs' : 'Mettre en essai'}</button></td></tr>`; }).join('')}</tbody></table>
-      ${r.texte_bienvenue ? `<h3>Le texte de la bienvenue (en français ; les autres langues disent la même chose)</h3><p><strong>${echapper(r.texte_bienvenue.sujet)}</strong></p><pre class="texte">${echapper(r.texte_bienvenue.corps)}</pre>` : ''}
+      ${(r.textes_bienvenue ?? []).length ? `<h3>Les textes de la bienvenue (en français ; les autres langues disent la même chose)</h3>${r.textes_bienvenue.map((t) => `<p class="doux">${echapper(t.pour)}</p><p><strong>${echapper(t.sujet)}</strong></p><pre class="texte">${echapper(t.corps)}</pre>`).join('')}` : ''}
       <p class="doux">Pas de lien de désinscription dans l’e-mail (ta décision du 22/11) : la personne se retire en répondant STOP. Pas de bouton « Se désabonner » non plus (ta réponse du 24/11).</p></div>
     <div class="carte"><h2>Expéditeur</h2><dl class="grille">
       ${[['expediteur', 'Expéditeur', 'Prénom d’Easy Way <adresse@domaine-de-l-app>'], ['repondre_a', 'Réponses à', 'ton adresse'], ['adresse_test', 'Adresse de test', 'reçoit les essais et les utilisateurs de test'], ['signature', 'Signature', 'Prénom, créateur d’Easy Way']]

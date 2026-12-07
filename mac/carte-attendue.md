@@ -6,7 +6,9 @@ Simulation : rien ne part d’ici. Fichier produit par `node mac/carte.mjs` ; ne
 
 ```
 Inscription avec une adresse
-└─ dans les 72 h .................................. Bienvenue
+└─ dans les 72 h
+   ├─ livreur à l’onboarding ...................... Bienvenue du livreur
+   └─ autre métier, ou inconnu .................... Bienvenue
 Essai qui finit dans 2 jours
 ├─ a déjà payé ou annulé .......................... aucun
 └─ sinon .......................................... Rappel de fin d’essai
@@ -47,18 +49,35 @@ Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → auc
 
 ## Les e-mails, en français
 
+### Bienvenue du livreur
+
+Exemple : scénario « Bienvenue d’un livreur ».
+
+> **Objet :** Vos adresses du jour sur la carte, sans les retaper
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de retaper vos adresses une par une : collez votre liste, ou prenez votre feuille de route en photo, et l'app les place sur la carte.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Il parle de « clients » : ce sont vos arrêts. Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
 ### Bienvenue
 
 Exemple : scénario « Essai iOS utilisé, puis payé ».
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -285,7 +304,7 @@ Exemple : scénario « Gros utilisateur ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-49 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
+50 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
 
 ### Le tableau
 
@@ -351,6 +370,7 @@ Exemple : scénario « Gros utilisateur ».
 | Bug corrigé, puis demande d’avis | Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail. | Demande d’avis (fr) | préparé J12, envoyé J12 |
 | Bug signalé sans être inscrit | Signale un bug avec une adresse de contact, sans être inscrit ; le bug est corrigé. | aucun | Bug corrigé : rien de préparé (personne inscrite à relier au retour) |
 | Essai annulé sans adresse donnée | N’a jamais donné d’adresse ; démarre un essai et l’annule le lendemain. | aucun | Essai annulé : rien de préparé (aucune adresse : le fondateur est seulement prévenu) |
+| Bienvenue d’un livreur | S’inscrit et dit à l’onboarding qu’il est livreur (EW-91). | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Bienvenue « en essai » (le réglage par défaut) | S’inscrit ; la bienvenue est en essai, comme le veut le réglage par défaut. | aucun | Bienvenue : préparé J0, retenu J0 (en essai : ne part pas aux utilisateurs), expiré J4 |
 | Essai annulé : trop cher, livreur sur iPhone | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; livreur, App Store. | Essai annulé (fr) | préparé J3, envoyé J3 |
 | Essai annulé : trop cher, pas livreur | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; commercial, App Store. | Essai annulé (fr) | préparé J3, envoyé J3 |
@@ -381,14 +401,15 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -453,14 +474,15 @@ Résultat : Bienvenue, envoyé ; Essai annulé, envoyé (retenu avant : trop tô
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -501,14 +523,15 @@ Résultat : Bienvenue, envoyé ; Essai annulé, bloqué : a repris son essai ou 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1029,14 +1052,15 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, rien de préparé ; Es
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1108,14 +1132,15 @@ Résultat : Bienvenue, envoyé ; Bug corrigé, bloqué : adresse en rebond ; Rap
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1168,14 +1193,15 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annul�
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1376,14 +1402,15 @@ Résultat : Bienvenue, envoyé ; Onboarding abandonné, envoyé (retenu avant : 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 
@@ -1488,6 +1515,32 @@ Résultat : Essai annulé, rien de préparé.
 - J1 10 h : annule son essai
 - J2 9 h : annulation d’un essai d’une personne sans adresse : le fondateur est prévenu sur son téléphone, sans nom ni adresse
 
+### Bienvenue d’un livreur
+
+Cas du bilan : 2. S’inscrit et dit à l’onboarding qu’il est livreur (EW-91). J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, envoyé.
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue envoyé
+
+#### Bienvenue : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos adresses du jour sur la carte, sans les retaper
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de retaper vos adresses une par une : collez votre liste, ou prenez votre feuille de route en photo, et l'app les place sur la carte.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Il parle de « clients » : ce sont vos arrêts. Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
 ### Bienvenue « en essai » (le réglage par défaut)
 
 Cas du bilan : 47. S’inscrit ; la bienvenue est en essai, comme le veut le réglage par défaut. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
@@ -1503,14 +1556,15 @@ Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilis
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos premiers clients dans Easy Way
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
 >
 > Bonjour,
 >
-> Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-> https://www.easyway-planner.com/premiers-clients?lang=fr
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
-> Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
 >
 > Harold
 

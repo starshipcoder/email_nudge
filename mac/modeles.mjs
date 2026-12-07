@@ -52,58 +52,122 @@ Se algo não estiver bem, basta uma mensagem curta.
 
 {{signature}}`],
   },
-  // L'e-mail de bienvenue (INT-EW-9) : court, signé, une question à laquelle on répond en une ligne. Il se prépare
-  // toujours, mais ne part qu'une fois la bienvenue sortie de l'essai par le fondateur (INT-EW-94), après son oui sur ce texte.
+  // L'e-mail de bienvenue (INT-EW-9) : court, signé, il finit par une aide offerte, sans question. Il se prépare
+  // toujours, mais ne part qu'une fois la bienvenue sortie de l'essai par le fondateur (INT-EW-94).
+  // EW-91 (fondateur, 07/12, textes validés mot pour mot) : il montre au nouveau qu'il n'a pas à ressaisir ses clients ;
+  // le livreur, qui a des adresses du jour et pas des clients, reçoit `bienvenue_livreur` (`preparer.mjs`,
+  // `actionBienvenue`). Le guide existe en français et en anglais : les autres langues mènent à l'anglais et le disent.
   bienvenue: {
-    // EW-71 (04/12) : une seule action, le guide « vos premiers clients » (le trou de l'activation est l'ajout des
-    // clients, hephaistos T1895) ; en fin, une aide offerte, pas de question : l'e-mail apporte de la valeur, il ne sonde pas (le fondateur, 04/12 : une campagne sert un seul objectif ; la question de l'installation est retirée). Le guide existe en français et en
-    // anglais : les autres langues mènent à l'anglais et le disent.
-    fr: ['Vos premiers clients dans Easy Way', `Bonjour,
+    fr: ['Vos clients sur la carte, sans tout ressaisir', `Bonjour,
 
-Merci d'avoir installé Easy Way. Une tournée commence par vos clients : vous pouvez les ajouter depuis les contacts du téléphone, un fichier Excel, un export de votre CRM ou une liste d'adresses à coller. Je vous montre comment ici :
-https://www.easyway-planner.com/premiers-clients?lang=fr
+Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 
-Si vous bloquez, répondez simplement à cet e-mail : je vous aide.
+Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+
+Si ça bloque, répondez à cet e-mail : je vous aide.
 
 {{signature}}`],
-    en: ['Your first customers in Easy Way', `Hello,
+    en: ['Your customers on the map, without retyping them', `Hello,
 
-Thank you for installing Easy Way. A route starts with your customers: you can add them from your phone contacts, an Excel file, an export from your CRM or a pasted list of addresses. I'll show you how here:
-https://www.easyway-planner.com/premiers-clients?lang=en
+I'm the developer of Easy Way. No need to re-enter your customers one by one: the app picks them up where they already are (phone contacts, Excel file, export from your CRM, photo of a list) and places them on the map from their address.
 
-If you get stuck, just reply to this email and I'll help you.
+The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
 
-{{signature}}`],
-    de: ['Ihre ersten Kunden in Easy Way', `Hallo,
-
-vielen Dank, dass Sie Easy Way installiert haben. Eine Tour beginnt mit Ihren Kunden: Sie können sie aus Ihren Handy-Kontakten, einer Excel-Datei, einem Export aus Ihrem CRM oder einer eingefügten Adressliste hinzufügen. Hier zeige ich Ihnen, wie das geht (auf Englisch):
-https://www.easyway-planner.com/premiers-clients?lang=en
-
-Wenn Sie nicht weiterkommen, antworten Sie einfach auf diese E-Mail, ich helfe Ihnen gern.
+If you get stuck, reply to this email and I'll help you.
 
 {{signature}}`],
-    es: ['Sus primeros clientes en Easy Way', `Hola:
+    de: ['Ihre Kunden auf der Karte, ohne alles neu einzugeben', `Hallo,
 
-Gracias por instalar Easy Way. Una ruta empieza por sus clientes: puede añadirlos desde los contactos del teléfono, un archivo de Excel, una exportación de su CRM o una lista de direcciones pegada. Aquí le muestro cómo (en inglés):
-https://www.easyway-planner.com/premiers-clients?lang=en
+ich bin der Entwickler von Easy Way. Sie müssen Ihre Kunden nicht einzeln neu eingeben: Die App holt sie dort ab, wo sie schon sind (Handy-Kontakte, Excel-Datei, Export aus Ihrem CRM, Foto einer Liste), und setzt sie anhand ihrer Adresse auf die Karte.
+
+Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Wenn Sie nicht weiterkommen, antworten Sie auf diese E-Mail, ich helfe Ihnen.
+
+{{signature}}`],
+    es: ['Sus clientes en el mapa, sin volver a introducirlos', `Hola:
+
+Soy el desarrollador de Easy Way. No hace falta volver a introducir sus clientes uno por uno: la app los toma de donde ya están (contactos del teléfono, archivo de Excel, exportación de su CRM, foto de una lista) y los coloca en el mapa a partir de su dirección.
+
+La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-clients?lang=en
 
 Si se atasca, responda a este correo y le ayudo.
 
 {{signature}}`],
-    it: ['I suoi primi clienti in Easy Way', `Buongiorno,
+    it: ['I suoi clienti sulla mappa, senza reinserirli', `Buongiorno,
 
-Grazie per aver installato Easy Way. Un giro di visite inizia dai suoi clienti: può aggiungerli dai contatti del telefono, da un file Excel, da un'esportazione del suo CRM o incollando un elenco di indirizzi. Qui le mostro come (in inglese):
-https://www.easyway-planner.com/premiers-clients?lang=en
+sono lo sviluppatore di Easy Way. Non serve reinserire i suoi clienti uno per uno: l'app li prende là dove sono già (contatti del telefono, file Excel, esportazione del suo CRM, foto di un elenco) e li colloca sulla mappa a partire dall'indirizzo.
 
-Se si blocca, risponda pure a questa e-mail: la aiuto io.
+La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Se si blocca, risponda a questa e-mail: la aiuto io.
 
 {{signature}}`],
-    pt: ['Os seus primeiros clientes no Easy Way', `Olá,
+    pt: ['Os seus clientes no mapa, sem voltar a introduzi-los', `Olá,
 
-Obrigado por instalar o Easy Way. Uma rota começa pelos seus clientes: pode adicioná-los a partir dos contactos do telefone, de um ficheiro Excel, de uma exportação do seu CRM ou colando uma lista de moradas. Aqui mostro-lhe como fazer isso (em inglês):
-https://www.easyway-planner.com/premiers-clients?lang=en
+Sou o programador do Easy Way. Não precisa de voltar a introduzir os seus clientes um a um: a app vai buscá-los onde já estão (contactos do telefone, ficheiro Excel, exportação do seu CRM, fotografia de uma lista) e coloca-os no mapa a partir da morada.
 
-Se tiver alguma dificuldade, basta responder a este e-mail e eu ajudo.
+O guia, passo a passo (em inglês): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
+
+{{signature}}`],
+  },
+  // La bienvenue du livreur (EW-91, fondateur, 07/12, mot pour mot) : ses adresses du jour, collées ou en photo. Le guide
+  // parle de « clients » : le texte dit que ce sont ses arrêts.
+  bienvenue_livreur: {
+    fr: ['Vos adresses du jour sur la carte, sans les retaper', `Bonjour,
+
+Je suis le développeur d'Easy Way. Inutile de retaper vos adresses une par une : collez votre liste, ou prenez votre feuille de route en photo, et l'app les place sur la carte.
+
+Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+
+Il parle de « clients » : ce sont vos arrêts. Si ça bloque, répondez à cet e-mail : je vous aide.
+
+{{signature}}`],
+    en: ["Today's addresses on the map, without retyping them", `Hello,
+
+I'm the developer of Easy Way. No need to retype your addresses one by one: paste your list, or take a photo of your route sheet, and the app places them on the map.
+
+The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
+
+It talks about "customers": those are your stops. If you get stuck, reply to this email and I'll help you.
+
+{{signature}}`],
+    de: ['Ihre Adressen des Tages auf der Karte, ohne sie abzutippen', `Hallo,
+
+ich bin der Entwickler von Easy Way. Sie müssen Ihre Adressen nicht einzeln abtippen: Fügen Sie Ihre Liste ein oder fotografieren Sie Ihren Tourenplan, und die App setzt sie auf die Karte.
+
+Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Dort ist von „customers“ die Rede: Das sind Ihre Stopps. Wenn Sie nicht weiterkommen, antworten Sie auf diese E-Mail, ich helfe Ihnen.
+
+{{signature}}`],
+    es: ['Sus direcciones del día en el mapa, sin volver a escribirlas', `Hola:
+
+Soy el desarrollador de Easy Way. No hace falta volver a escribir sus direcciones una por una: pegue su lista, o haga una foto de su hoja de ruta, y la app las coloca en el mapa.
+
+La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Habla de «customers»: son sus paradas. Si se atasca, responda a este correo y le ayudo.
+
+{{signature}}`],
+    it: ['I suoi indirizzi del giorno sulla mappa, senza riscriverli', `Buongiorno,
+
+sono lo sviluppatore di Easy Way. Non serve riscrivere i suoi indirizzi uno per uno: incolli il suo elenco, o fotografi il suo foglio di viaggio, e l'app li colloca sulla mappa.
+
+La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Parla di «customers»: sono le sue fermate. Se si blocca, risponda a questa e-mail: la aiuto io.
+
+{{signature}}`],
+    pt: ['As suas moradas do dia no mapa, sem voltar a escrevê-las', `Olá,
+
+Sou o programador do Easy Way. Não precisa de voltar a escrever as suas moradas uma a uma: cole a sua lista, ou tire uma fotografia à sua folha de rota, e a app coloca-as no mapa.
+
+O guia, passo a passo (em inglês): https://www.easyway-planner.com/premiers-clients?lang=en
+
+Fala de «customers»: são as suas paragens. Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
 
 {{signature}}`],
   },
@@ -187,9 +251,12 @@ export function rendre(nom, langue, variables) {
   return { sujet: remplir(modele[0]), corps: remplir(modele[1]) };
 }
 
-// Le texte français de la bienvenue, montré sur la carte des Réglages : ouvrir le réglage vaut oui sur ce texte.
+// Les deux textes français de la bienvenue (EW-91), montrés sur la carte des Réglages : celui des livreurs, celui de
+// tous les autres.
 export function apercuBienvenue(signature) {
-  return rendre('bienvenue', 'fr', { signature: signature || '(ta signature, à régler plus bas)' });
+  const variables = { signature: signature || '(ta signature, à régler plus bas)' };
+  return [{ pour: 'Tous les métiers, sauf livreur', ...rendre('bienvenue', 'fr', variables) },
+    { pour: 'Livreurs (métier déclaré à l’onboarding)', ...rendre('bienvenue_livreur', 'fr', variables) }];
 }
 
 // Le même e-mail rendu en français, pour la relecture du fondateur (rien si l'e-mail est déjà en français).

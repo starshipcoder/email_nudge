@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
 import { bienvenues, candidats, preparer } from '../preparer.mjs';
-import { apercuBienvenue, rendre } from '../modeles.mjs';
+import { MODELES, apercuBienvenue, rendre } from '../modeles.mjs';
 import { cleUtilisateur } from '../envoi.mjs';
 
 const T = new Date('2026-12-02T10:00:00Z');
@@ -244,7 +244,8 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   const fr = actions.find((a) => a.user_id === 'ana@exemple.fr');
   assert.equal(fr.type, 'bienvenue');
   assert.equal(fr.statut, 'prete');
-  assert.equal(fr.sujet, 'Vos premiers clients dans Easy Way');
+  assert.equal(fr.sujet, 'Vos clients sur la carte, sans tout ressaisir');
+  assert.equal(fr.modele, 'bienvenue');
   assert.match(fr.corps, /premiers-clients\?lang=fr/);
   assert.match(fr.corps, /je vous aide/);
   assert.doesNotMatch(fr.corps, /\?\n/);
@@ -252,16 +253,45 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   assert.doesNotMatch(fr.corps, /STOP/);
   const de = actions.find((a) => a.user_id === 'bob@exemple.com');
   assert.equal(de.langue, 'de');
-  assert.equal(de.traduction_fr.sujet, 'Vos premiers clients dans Easy Way');
+  assert.equal(de.traduction_fr.sujet, 'Vos clients sur la carte, sans tout ressaisir');
   assert.equal(new Date(de.echeance).getTime(), h(1));
 });
 
-test('la carte des Réglages montre le texte français de la bienvenue, avec la signature ou sa place', () => {
-  const avec = apercuBienvenue('Prénom, créateur d’Easy Way');
-  assert.equal(avec.sujet, 'Vos premiers clients dans Easy Way');
-  assert.match(avec.corps, /premiers-clients/);
-  assert.match(avec.corps, /Prénom, créateur/);
-  assert.match(apercuBienvenue('').corps, /ta signature/);
+test('la carte des Réglages montre les deux textes français de la bienvenue, avec la signature ou sa place (EW-91)', () => {
+  const [tous, livreurs] = apercuBienvenue('Prénom, créateur d’Easy Way');
+  assert.equal(tous.sujet, 'Vos clients sur la carte, sans tout ressaisir');
+  assert.equal(livreurs.sujet, 'Vos adresses du jour sur la carte, sans les retaper');
+  assert.match(livreurs.pour, /Livreurs/);
+  for (const t of [tous, livreurs]) { assert.match(t.corps, /premiers-clients\?lang=fr/); assert.match(t.corps, /Prénom, créateur/); }
+  assert.ok(apercuBienvenue('').every((t) => /ta signature/.test(t.corps)));
+});
+
+test('EW-91 : le livreur reçoit la bienvenue du livreur dans sa langue, le commercial et le métier inconnu la bienvenue', async () => {
+  const nouveaux = [
+    { id: 'liv@exemple.fr', locale: 'de', created_at: iso(-2), role: 'delivery' },
+    { id: 'mp@exemple.fr', locale: 'es', created_at: iso(-2), revenuecat_id: 'rcM' },
+    { id: 'com@exemple.fr', locale: 'fr', created_at: iso(-2), role: 'field_sales', revenuecat_id: 'rcC' },
+    { id: 'rien@exemple.fr', locale: 'it', created_at: iso(-2) },
+    { id: 'autre@exemple.fr', locale: 'pt', created_at: iso(-2), role: 'other' },
+  ];
+  // Le métier vient de la fiche Firebase (`role`), sinon du dossier Mixpanel (onboarding).
+  const dossiers = { rcM: { pays: null, parcours: { onboarding: { metier: 'livreur' } } }, rcC: { pays: null, parcours: { onboarding: { metier: null } } } };
+  const db = baseEnMemoire({ users: nouveaux, crm_reglages: [{ id: 'general', signature: 'Prénom', en_essai: ['bienvenue'] }] });
+  assert.equal((await preparer({ db, faits: [], tournees: () => 0, maintenant: T, dossierPour: (rc) => dossiers[rc] ?? null })).creees, 5);
+  const par = new Map((await db.lister('crm_actions')).map((a) => [a.user_id, a]));
+  const attendu = { 'liv@exemple.fr': ['bienvenue_livreur', 'de'], 'mp@exemple.fr': ['bienvenue_livreur', 'es'],
+    'com@exemple.fr': ['bienvenue', 'fr'], 'rien@exemple.fr': ['bienvenue', 'it'], 'autre@exemple.fr': ['bienvenue', 'pt'] };
+  for (const [id, [modele, langue]] of Object.entries(attendu)) {
+    const a = par.get(id);
+    assert.equal(a.type, 'bienvenue', id);
+    assert.equal(a.modele, modele, id);
+    assert.equal(a.langue, langue, id);
+    assert.equal(a.sujet, MODELES[modele][langue][0], id);
+    assert.equal(a.corps, rendre(modele, langue, { signature: 'Prénom' }).corps, id);
+    if (langue !== 'fr') assert.equal(a.traduction_fr.sujet, MODELES[modele].fr[0], id);
+  }
+  // Rien n'est changé aux réglages : la bienvenue reste en essai.
+  assert.deepEqual((await db.lire('crm_reglages', 'general')).en_essai, ['bienvenue']);
 });
 
 test('bilan du 25/11 : un essai arrêté par une carte refusée, un remboursement ou le développeur ne reçoit pas « vous avez annulé »', () => {

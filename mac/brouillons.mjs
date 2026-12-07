@@ -222,7 +222,9 @@ export const ESSAI_REPONSE = {
     tooSlow: 'Em que momento a app estava lenta? Vou ver eu próprio.',
     difficultToUse: 'Em que momento a app lhe pareceu complicada?' },
 };
-const estLivreur = (d) => [d?.parcours?.onboarding?.metier, d?.usage?.metier].some((m) => /livreur|delivery/i.test(String(m ?? '')));
+// Livreur : le métier choisi à l'onboarding, lu sur la fiche Firebase (`role`, envoyé par l'app à `syncUser`, là dès
+// l'inscription) ou dans le dossier Mixpanel (qui s'arrête à la veille).
+export const estLivreur = (d, u = null) => [u?.role, d?.parcours?.onboarding?.metier, d?.usage?.metier].some((m) => /livreur|delivery/i.test(String(m ?? '')));
 
 // La suite de l'e-mail selon sa réponse récente au questionnaire, ou null (la ligne pour tous).
 function suiteEssai(d, store) {

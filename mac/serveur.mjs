@@ -228,7 +228,7 @@ export function application(s, { port, porte = null, preparerMaintenant = null, 
       }
       if (route === 'GET /api/reglages') {
         const r = await s.reglages();
-        return json(res, 200, { ...r, sortes_auto: SORTES_AUTO, texte_bienvenue: apercuBienvenue(r.signature) });
+        return json(res, 200, { ...r, sortes_auto: SORTES_AUTO, textes_bienvenue: apercuBienvenue(r.signature) });
       }
       if (route === 'POST /api/reglages') {
         const { cle, valeur } = await lireCorps(req);

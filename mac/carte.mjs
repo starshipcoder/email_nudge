@@ -252,6 +252,11 @@ export const SCENARIOS = [
     condition: 'N’a jamais donné d’adresse ; démarre un essai et l’annule le lendemain.',
     etapes: [{ j: 0, fait: 'essai' }, { j: 1, fait: 'annule' }],
     attendu: { essai_annule: 'rien de préparé' }, rien: { essai_annule: 'aucune adresse : le fondateur est seulement prévenu' } },
+  { id: 'bienvenue-livreur', titre: 'Bienvenue d’un livreur', cas: [2],
+    condition: 'S’inscrit et dit à l’onboarding qu’il est livreur (EW-91).',
+    dossier: { metier: 'livreur' },
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }],
+    attendu: { bienvenue: 'envoyé' } },
   { id: 'bienvenue-en-essai', titre: 'Bienvenue « en essai » (le réglage par défaut)', cas: [47],
     condition: 'S’inscrit ; la bienvenue est en essai, comme le veut le réglage par défaut.',
     reglages: { en_essai: ['bienvenue'] },
@@ -280,7 +285,9 @@ export const SCENARIOS = [
 // Un scénario `{ id, un_seul: true }` : un seul e-mail de cette sorte part, malgré plusieurs départs.
 export const ARBRE = [
   { si: 'Inscription avec une adresse', enfants: [
-    { si: 'dans les 72 h', donne: 'Bienvenue', sorte: 'bienvenue', modele: 'bienvenue', scenarios: ['essai-ios-utilise'] }] },
+    { si: 'dans les 72 h', enfants: [
+      { si: 'livreur à l’onboarding', donne: 'Bienvenue du livreur', sorte: 'bienvenue', modele: 'bienvenue_livreur', scenarios: ['bienvenue-livreur'] },
+      { si: 'autre métier, ou inconnu', donne: 'Bienvenue', sorte: 'bienvenue', modele: 'bienvenue', scenarios: ['essai-ios-utilise'] }] }] },
   { si: 'Essai qui finit dans 2 jours', enfants: [
     { si: 'a déjà payé ou annulé', donne: null, sorte: 'essai_j2', scenarios: ['annule-avant-la-passe'] },
     { si: 'sinon', donne: 'Rappel de fin d’essai', sorte: 'essai_j2', modele: 'essai_j2', scenarios: ['essai-ios-utilise'] }] },
