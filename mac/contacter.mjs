@@ -4,7 +4,7 @@
 // Aucune coordonnée dans les textes ni dans les questions : des comptes d'événements, sans contact ni texte tapé.
 import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
 import { langueDePersonne } from './langues.mjs';
-import { resumer } from './dossier.mjs';
+import { ancienUtilisateur, resumer } from './dossier.mjs';
 
 const H = 3600000;
 const JOUR = 24 * H;
@@ -181,7 +181,7 @@ export async function preparerContacts({ db, dossierPour, maintenant = new Date(
   const existantes = new Set((await db.lister('crm_actions')).map((a) => a.id));
   // Les adresses arrêtées (EW-64), quelle que soit la fiche ou la casse qui les porte.
   const arretees = await adressesArretees(db, fiches.values());
-  const sortie = { onboarding: 0, gros: 0 };
+  const sortie = { onboarding: 0, gros: 0, anciens: 0 };
   let erreurs = 0;
   const creer = async (id, champs, sorte) => {
     try { await db.creer('crm_actions', id, champs); existantes.add(id); sortie[sorte] += 1; } catch (e) { if (!/existe déjà/.test(String(e?.message))) erreurs += 1; }
@@ -197,6 +197,8 @@ export async function preparerContacts({ db, dossierPour, maintenant = new Date(
     const d = dossierSur(u);
     // La fiche Firebase dit « pas fini », mais Mixpanel l'a vu finir : pas de relance.
     if (d?.parcours?.onboarding?.fini) continue;
+    // Un ancien utilisateur qui a recréé un compte ne repasse pas l'onboarding : pas de relance (BUG-EW-15).
+    if (ancienUtilisateur(d, u)) { sortie.anciens += 1; continue; }
     const l = langueDePersonne({ locale: u.locale, pays: d?.pays, choix: fiche.langue ?? null });
     await creer(id, { type: 'onboarding', user_id: u.id, statut: 'prete', ...texteOnboarding(l.langue, signature), langue: l.langue, langue_source: l.source,
       ...(l.pays ? { pays: l.pays } : {}), ...(d ? { resume: resumer(d, maintenant) } : {}),

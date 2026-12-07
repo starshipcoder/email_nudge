@@ -2,7 +2,7 @@
 // et des inscrits d'email_nudge. Rien ne part d'ici : la porte d'envoi relit RevenueCat avant chaque e-mail.
 import { adressesArretees, cleAdresse, cleUtilisateur, rattraperArrets } from './envoi.mjs';
 import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
-import { aUtiliseEssai, departApresPremierDebit, resumer } from './dossier.mjs';
+import { aUtiliseEssai, ancienUtilisateur, departApresPremierDebit, resumer } from './dossier.mjs';
 import { brouillonDepart, brouillonEssaiAnnule, estLivreur } from './brouillons.mjs';
 import { langueDePersonne } from './langues.mjs';
 
@@ -199,7 +199,7 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
   await rattraperArrets(db, maintenant);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
   const choixLangue = (cle) => fiches.get(cle)?.langue ?? null;
-  let creees = 0; let erreurs = 0; let sansEcrire = 0;
+  let creees = 0; let erreurs = 0; let sansEcrire = 0; let anciens = 0;
   const existantes = new Map((await db.lister('crm_actions')).map((a) => [a.id, a]));
   const arretees = await adressesArretees(db, fiches.values());
   for (const c of candidats(faits, inscrits, maintenant)) {
@@ -231,6 +231,8 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       // Un dossier illisible ne casse pas la passe (expiration comprise), comme `dossierSur` dans contacter.mjs.
       let dossier = null;
       if (u.revenuecat_id) { try { dossier = dossierPour?.(u.revenuecat_id, u) ?? null; } catch { dossier = null; } }
+      // Un ancien utilisateur qui a recréé un compte n'est pas un nouveau venu : pas de bienvenue (BUG-EW-15).
+      if (ancienUtilisateur(dossier, u)) { anciens += 1; continue; }
       const { id, ...champs } = actionBienvenue(u, { signature: reglages.signature, maintenant, pays: dossier?.pays ?? null, dossier, choix: choixLangue(cleUtilisateur(u.id)) });
       try { await db.creer('crm_actions', id, champs); existantes.set(id, { id, ...champs }); creees += 1; } catch (erreur) {
         if (!/existe déjà/.test(String(erreur?.message))) erreurs += 1;
@@ -244,5 +246,5 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       expirees += 1;
     }
   }
-  return { creees, expirees, ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
+  return { creees, expirees, ...(erreurs ? { erreurs } : {}), ...(sansEcrire ? { essai_oublie: sansEcrire } : {}), ...(anciens ? { anciens } : {}), sans_inscrit: annulationsSansInscrit(faits, inscrits, maintenant) };
 }

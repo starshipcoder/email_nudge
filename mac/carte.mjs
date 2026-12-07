@@ -230,6 +230,13 @@ export const SCENARIOS = [
     dossier: { tournees: 0, onboarding: { fini: false, abandonne: true } },
     etapes: [{ j: 0, h: '08:00', fait: 'inscription', onboarding_fini: false }],
     attendu: { bienvenue: 'envoyé', onboarding: 'envoyé (retenu avant : trop tôt)' } },
+  { id: 'ancien-nouveau-compte', titre: 'Ancien utilisateur qui recrée un compte', cas: [2, 4],
+    condition: 'Utilise Easy Way depuis juillet 2025 ; recrée un compte (nouvel identifiant, nouvelle fiche) sans repasser l’onboarding ; ni essai ni abonnement sur ce compte.',
+    dossier: { tournees: 120, premier_jour: '2025-07-10', onboarding: { fini: false, abandonne: false } },
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription', onboarding_fini: false }],
+    attendu: { bienvenue: 'rien de préparé', onboarding: 'rien de préparé' },
+    rien: { bienvenue: 'ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)',
+      onboarding: 'ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)' } },
   { id: 'gros-utilisateur', titre: 'Gros utilisateur', cas: [32],
     condition: '34 tournées, 13 jours actifs sur les 4 dernières semaines, un import Excel raté, deux optimisations ratées.',
     dossier: { tournees: 34, semaines: [2, 3, 3, 4, 3, 2, 4, 3, 3, 4, 3, 3], jours_actifs: 37, arrets_max: 22, optimisations_ratees: 2,
@@ -286,6 +293,7 @@ export const SCENARIOS = [
 export const ARBRE = [
   { si: 'Inscription avec une adresse', enfants: [
     { si: 'dans les 72 h', enfants: [
+      { si: 'ancien utilisateur, nouveau compte', donne: null, sorte: 'bienvenue', scenarios: ['ancien-nouveau-compte'] },
       { si: 'livreur à l’onboarding', donne: 'Bienvenue du livreur', sorte: 'bienvenue', modele: 'bienvenue_livreur', scenarios: ['bienvenue-livreur'] },
       { si: 'autre métier, ou inconnu', donne: 'Bienvenue', sorte: 'bienvenue', modele: 'bienvenue', scenarios: ['essai-ios-utilise'] }] }] },
   { si: 'Essai qui finit dans 2 jours', enfants: [
@@ -319,6 +327,7 @@ export const ARBRE = [
   { si: 'Bug signalé, puis corrigé dans une version', donne: 'Bug corrigé', sorte: 'bug_corrige', modele: 'bug_corrige', scenarios: ['bug-corrige-puis-avis'], enfants: [
     { si: 'revenu dans l’app ensuite', donne: 'Demande d’avis', sorte: 'demande_avis', modele: 'demande_avis', scenarios: ['bug-corrige-puis-avis'] }] },
   { si: 'Contacts (onboarding, gros utilisateurs)', enfants: [
+    { si: 'ancien utilisateur, nouveau compte', donne: null, sorte: 'onboarding', scenarios: ['ancien-nouveau-compte'] },
     { si: 'onboarding pas fini, ni essai ni abonnement', donne: 'Onboarding abandonné', sorte: 'onboarding', modele: 'onboarding', scenarios: ['onboarding-abandonne'] },
     { si: '12 jours actifs en 4 semaines, 10 tournées', donne: 'Gros utilisateur', sorte: 'gros', modele: 'gros', scenarios: ['gros-utilisateur'] }] },
 ];
@@ -438,7 +447,7 @@ export function dossierFictif(sc, e, t) {
   const resilie = e.faits.filter((f) => f.nom === 'rc_cancellation_event').at(-1);
   return {
     rc: rcDe(sc), personne: `p_${sc.id}`, lie: true, pays: o.pays ?? null, questionnaire: questionnaireDeFiche(e.user),
-    usage: { metier: o.metier ?? 'commercial', premier_jour: jourIso(debutDe(sc) - 30 * JOUR), jours_actifs: o.jours_actifs ?? 8, dernier_jour: jourIso(t - JOUR),
+    usage: { metier: o.metier ?? 'commercial', premier_jour: o.premier_jour ?? jourIso(debutDe(sc)), jours_actifs: o.jours_actifs ?? 8, dernier_jour: jourIso(t - JOUR),
       tournees: n, semaines: o.semaines ?? [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 2], signaux: o.signaux ?? [], zones,
       zones_jamais: ZONES.filter((z) => !zones.some((x) => x.zone === z)) },
     abonnement: { formule: paiements.length ? 'mensuel' : null, essai_le: essai ? jourIso(essai.temps) : null,

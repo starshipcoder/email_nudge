@@ -7,6 +7,7 @@ Simulation : rien ne part d’ici. Fichier produit par `node mac/carte.mjs` ; ne
 ```
 Inscription avec une adresse
 └─ dans les 72 h
+   ├─ ancien utilisateur, nouveau compte .......... aucun
    ├─ livreur à l’onboarding ...................... Bienvenue du livreur
    └─ autre métier, ou inconnu .................... Bienvenue
 Essai qui finit dans 2 jours
@@ -37,6 +38,7 @@ Abonnement payant arrêté
 Bug signalé, puis corrigé dans une version ........ Bug corrigé
 └─ revenu dans l’app ensuite ...................... Demande d’avis
 Contacts (onboarding, gros utilisateurs)
+├─ ancien utilisateur, nouveau compte ............. aucun
 ├─ onboarding pas fini, ni essai ni abonnement .... Onboarding abandonné
 └─ 12 jours actifs en 4 semaines, 10 tournées ..... Gros utilisateur
 Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → aucun
@@ -304,7 +306,7 @@ Exemple : scénario « Gros utilisateur ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-50 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
+51 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
 
 ### Le tableau
 
@@ -365,6 +367,8 @@ Exemple : scénario « Gros utilisateur ».
 | Ni langue ni pays, store inconnu | Ni langue de l’app ni pays connus ; le store de l’essai n’est pas donné. | Rappel de fin d’essai (en) | préparé J5, envoyé J5 |
 | Onboarding abandonné | S’inscrit et laisse l’onboarding en plan ; ni essai ni abonnement. | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Onboarding abandonné | S’inscrit et laisse l’onboarding en plan ; ni essai ni abonnement. | Onboarding abandonné (fr) | préparé J1, retenu J1 (trop tôt), envoyé J3 |
+| Ancien utilisateur qui recrée un compte | Utilise Easy Way depuis juillet 2025 ; recrée un compte (nouvel identifiant, nouvelle fiche) sans repasser l’onboarding ; ni essai ni abonnement sur ce compte. | aucun | Bienvenue : rien de préparé (ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)) |
+| Ancien utilisateur qui recrée un compte | Utilise Easy Way depuis juillet 2025 ; recrée un compte (nouvel identifiant, nouvelle fiche) sans repasser l’onboarding ; ni essai ni abonnement sur ce compte. | aucun | Onboarding abandonné : rien de préparé (ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)) |
 | Gros utilisateur | 34 tournées, 13 jours actifs sur les 4 dernières semaines, un import Excel raté, deux optimisations ratées. | Gros utilisateur (fr) | préparé J0, envoyé J0 |
 | Bug corrigé, puis demande d’avis | Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail. | Bug corrigé (fr) | préparé J3, envoyé J3 |
 | Bug corrigé, puis demande d’avis | Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail. | Demande d’avis (fr) | préparé J12, envoyé J12 |
@@ -1425,6 +1429,14 @@ Langue de la personne : français, d'après l'app.
 > Vous avez commencé à configurer Easy Way sans aller jusqu'au bout. Qu'est-ce qui vous a arrêté ? Je vous aide à finir.
 >
 > Harold
+
+### Ancien utilisateur qui recrée un compte
+
+Cas du bilan : 2, 4. Utilise Easy Way depuis juillet 2025 ; recrée un compte (nouvel identifiant, nouvelle fiche) sans repasser l’onboarding ; ni essai ni abonnement sur ce compte. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, rien de préparé ; Onboarding abandonné, rien de préparé.
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr, onboarding pas fini)
 
 ### Gros utilisateur
 

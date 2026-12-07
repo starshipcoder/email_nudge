@@ -39,9 +39,15 @@ export async function ouvrirSources(dossier = DOSSIER_MIXPANEL) {
 // l'id RevenueCat vu par l'app (rc.user_id), l'id RevenueCat qui servait d'identifiant Mixpanel (avant la 7.3.8), ou
 // l'id envoyé par l'app ($user_id). La table de liens, elle, ne relie que les abonnés. ~40 s à construire : gardé dans
 // un fichier à côté de la base (hors git), refait seulement quand la base change.
+// BUG-EW-15 : un ancien utilisateur qui recrée un compte a un nouvel id RevenueCat, que l'app cite dans les propriétés
+// de ses événements sous un autre distinct_id (« d:… ») ; tout id « $RCAnonymousID:… » cité dans un événement de
+// l'app relie donc aussi à sa personne, en dernier recours. Le format de l'index entre dans sa version : un index
+// gardé d'avant ce changement se refait.
+const FORMAT_INDEX = 2;
+const ID_RC = /\$RCAnonymousID:[0-9A-Za-z]+/g;
 export function indexIds(mixpanel, fichierBase) {
   const cache = path.join(path.dirname(fichierBase), 'iris-index-ids.json');
-  const version = existsSync(fichierBase) ? String(statSync(fichierBase).mtimeMs) : '';
+  const version = existsSync(fichierBase) ? `${FORMAT_INDEX}:${statSync(fichierBase).mtimeMs}` : '';
   if (existsSync(cache)) {
     try { const c = JSON.parse(readFileSync(cache, 'utf8')); if (c.version === version) return new Map(c.ids); } catch { /* refait */ }
   }
@@ -53,6 +59,10 @@ export function indexIds(mixpanel, fichierBase) {
     WHERE p.utilisateur IS NOT NULL AND e.distinct_id IS NOT NULL AND p.nom NOT LIKE 'rc\\_%' ESCAPE '\\'`).all());
   ajouter(mixpanel.prepare(`SELECT DISTINCT json_extract(e.proprietes, '$."$user_id"') x, p.utilisateur u FROM evenements e JOIN propres p ON p.id = e.id
     WHERE p.utilisateur IS NOT NULL AND p.a_exclure = '' AND p.nom NOT LIKE 'rc\\_%' ESCAPE '\\'`).all());
+  for (const r of mixpanel.prepare(`SELECT e.proprietes x, p.utilisateur u FROM evenements e JOIN propres p ON p.id = e.id
+    WHERE p.utilisateur IS NOT NULL AND p.a_exclure = '' AND p.nom NOT LIKE 'rc\\_%' ESCAPE '\\' AND instr(e.proprietes, '$RCAnonymousID:') > 0`).iterate()) {
+    for (const x of String(r.x).match(ID_RC) ?? []) if (!ids.has(x)) ids.set(x, r.u);
+  }
   try { writeFileSync(cache, JSON.stringify({ version, ids: [...ids] }), { mode: 0o600 }); } catch { /* sans cache, on refera */ }
   return ids;
 }
@@ -124,6 +134,19 @@ export function departApresPremierDebit(a, tempsArret) {
 // « A utilisé l'app pendant l'essai » : au moins une tournée lancée, ou des événements d'usage sur 2 jours au moins
 // (le jour de l'installation seul ne compte pas).
 export const aUtiliseEssai = (essai) => Boolean(essai) && (essai.tournees >= 1 || essai.jours_actifs >= 2);
+
+// BUG-EW-15 : un ancien utilisateur qui recrée un compte (nouvelle fiche, onboarding « pas fini ») n'est pas un nouveau
+// venu : ni bienvenue, ni relance d'onboarding. Ancien = de l'usage, un essai ou un paiement au moins ANCIEN_JOURS jours
+// avant l'inscription de la fiche (un nouveau peut installer l'app et ne donner son adresse que quelques jours après).
+// Sans lien à Mixpanel ni date d'inscription, on ne sait pas : false, rien ne change.
+export const ANCIEN_JOURS = 7;
+export function ancienUtilisateur(d, user) {
+  if (!d || d.lie === false || !user?.created_at) return false;
+  const inscrit = new Date(user.created_at).getTime();
+  if (!Number.isFinite(inscrit)) return false;
+  return [d.usage?.premier_jour, d.abonnement?.essai_le, d.abonnement?.premier_paiement].filter(Boolean)
+    .map((j) => new Date(`${j}T00:00:00Z`).getTime()).some((x) => inscrit - x >= ANCIEN_JOURS * JOUR);
+}
 
 // user : la fiche users de la personne, si on l'a ; sa réponse au questionnaire passe avant celle de Mixpanel.
 export function dossierDe({ rc, sources, maintenant = new Date(), user = null }) {
