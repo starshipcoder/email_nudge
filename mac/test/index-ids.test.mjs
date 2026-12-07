@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { construireIndex, fermerSources, indexDisponible, indexEnConstruction, ouvrirSources } from '../dossier.mjs';
-import { application } from '../serveur.mjs';
+import { application, usageDe } from '../serveur.mjs';
 import { jetonGcloud } from '../firestore.mjs';
 
 // Une base inventée sur disque : rcX vu par l'app, rcY ancien identifiant Mixpanel.
@@ -87,6 +87,20 @@ test('sans index gardé, la page lit un index vide en attendant : le dossier pas
   const sources = await ouvrirSources(dossier, { attendreIndex: false, dictionnaire: SANS_DICO });
   try { assert.equal(sources.ids.size, 0); } finally { fermerSources(sources); }
   assert.equal((await construireIndex(fichier)).get('rcX'), 'pX');
+});
+
+test('les filtres de campagne attendent l’index à jour, jamais un index périmé', async () => {
+  const { fichier, dossier } = baseInventee();
+  await construireIndex(fichier);
+  const db = new DatabaseSync(fichier);
+  db.exec(`INSERT INTO evenements VALUES ('3', 'dev3', '{"$user_id":"rcZ"}', 300); INSERT INTO propres VALUES ('3', 'Screen-ContactMap', 'pZ', '', 300);`);
+  db.close();
+  const plusTard = new Date(Date.now() + 5000);
+  utimesSync(fichier, plusTard, plusTard);
+  await usageDe(['rcZ'], new Date(), { dossier, dictionnaire: SANS_DICO }).catch(() => null);
+  // usageDe a attendu la construction : l'index gardé est celui de la base du jour, qui connaît rcZ.
+  assert.ok(!indexEnConstruction(), 'usageDe a rendu la main avant la fin de la construction');
+  assert.equal(indexDisponible(fichier).get('rcZ'), 'pZ');
 });
 
 test('« Aujourd’hui » lit les actions et les réponses en même temps', async () => {

@@ -127,8 +127,10 @@ export async function lireDossier(user) {
 
 // L'usage de chaque abonné d'après Mixpanel, pour les filtres de campagne qui en ont besoin : jours actifs sur les
 // 4 dernières semaines, et s'il paie encore. Les sources s'ouvrent une fois pour tous.
-export async function usageDe(rcs, maintenant = new Date()) {
-  const sources = await ouvrirSources(undefined, { attendreIndex: false });
+// Il choisit des destinataires : il attend l'index à jour (construit hors du fil du serveur, qui ne se fige pas),
+// jamais un index vide ou périmé (relecture de BUG-EW-19).
+export async function usageDe(rcs, maintenant = new Date(), { dossier, dictionnaire } = {}) {
+  const sources = await ouvrirSources(dossier, { attendreIndex: true, ...(dictionnaire ? { dictionnaire } : {}) });
   try {
     if (!sources.mixpanel) throw new Error('Base Mixpanel absente.');
     return new Map(rcs.map((rc) => {
