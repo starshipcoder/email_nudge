@@ -64,6 +64,19 @@ export function clientFirestore({ fetcher = fetch, jeton = jetonGcloud() } = {})
       } while (suite);
       return docs;
     },
+    // Les documents dont `champ` vaut l'une des `valeurs` : Firestore ne renvoie qu'eux (BUG-EW-16, « Aujourd'hui »
+    // relisait toutes les actions et tous les messages). Un filtre sur un seul champ n'a besoin d'aucun index à créer.
+    async chercher(collection, champ, valeurs) {
+      const liste = [valeurs].flat();
+      const where = { fieldFilter: { field: { fieldPath: champ }, ...(liste.length === 1 ? { op: 'EQUAL', value: encoder(liste[0]) } : { op: 'IN', value: encoder(liste) }) } };
+      const reponse = await fetcher(`${RACINE}:runQuery`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await jeton()}`, 'x-goog-user-project': PROJET, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], where } }),
+      });
+      if (!reponse.ok) throw new Error(`Firestore ${reponse.status} sur ${collection} (requête)`);
+      return (await reponse.json()).filter((r) => r.document).map((r) => ({ id: idDe(r.document.name), ...decoderChamps(r.document.fields) }));
+    },
     async lire(collection, id) {
       const doc = await appel(`${collection}/${encodeURIComponent(id)}`);
       return doc ? { id, ...decoderChamps(doc.fields) } : null;

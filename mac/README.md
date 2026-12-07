@@ -8,6 +8,7 @@ La page de suivi des utilisateurs d'Easy Way, servie sur le Mac seulement (`http
 - `web/` : la page.
 - `installer.sh` : la lance au démarrage du Mac (launchd).
 - Tests : `node --test mac/test/suivi.test.mjs` (base en mémoire, sans réseau).
+- « Aujourd'hui » ne lit que les actions prêtes ou reportées et les messages reçus, par une requête Firestore filtrée (`firestore.mjs`, `chercher`), jamais tout l'historique (BUG-EW-16). `node mac/mesurer-aujourdhui.mjs` compare les deux lectures sur la vraie base, en nombres seulement.
 
 Spec : hephaistos, `notes/spec-crm-2026-11-21.md`. Au premier lancement, les envois sont coupés et le mode à blanc est mis.
 

@@ -72,6 +72,8 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
     if (maintenant().getTime() - cacheLe > dureeCache) relire().catch(() => {});
     return cache;
   }
+  // Ne lit que les documents dont `champ` vaut l'une des `valeurs` ; un client sans requête relit tout (BUG-EW-16).
+  const chercher = (c, champ, valeurs) => (db.chercher ? db.chercher(c, champ, valeurs) : db.lister(c));
   async function journaliser(quoi, rc) {
     await db.ajouter('crm_journal', { le: maintenant(), quoi, rc: rc || null });
   }
@@ -236,7 +238,8 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
     },
     async aujourdhui() {
       const t = maintenant();
-      const actions = await db.lister('crm_actions');
+      // Seules les actions prêtes ou reportées sont lues, pas tout l'historique (BUG-EW-16).
+      const actions = await chercher('crm_actions', 'statut', ['prete', 'reportee']);
       // Les envois de campagne partent depuis leur campagne ; seules leurs relances viennent ici.
       return actions.filter((a) => a.type !== 'campagne').filter((a) => a.statut === 'prete' || (a.statut === 'reportee' && (!a.reporter_au || new Date(a.reporter_au) <= t)))
         .sort((a, b) => String(a.echeance ?? '').localeCompare(String(b.echeance ?? '')));
@@ -277,7 +280,8 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
     },
     // Les réponses reçues qu'il n'a pas encore lues (Gmail, ou notées à la main), la plus récente d'abord.
     async reponses() {
-      return (await db.lister('crm_messages')).filter((m) => m.sens === 'recu' && !m.lu)
+      // Seuls les messages reçus sont lus ; « lu » peut manquer, il se filtre ensuite (BUG-EW-16).
+      return (await chercher('crm_messages', 'sens', 'recu')).filter((m) => m.sens === 'recu' && !m.lu)
         .map((m) => ({ id: m.id, user_id: m.user_id, source: m.source, le: m.le, sujet: m.sujet ?? '', extrait: m.extrait ?? '' }))
         .sort((a, b) => String(b.le ?? '').localeCompare(String(a.le ?? '')));
     },
@@ -317,6 +321,7 @@ export function baseEnMemoire(collections = {}) {
   return {
     donnees,
     async lister(c) { return [...col(c).values()].map((d) => ({ ...d })); },
+    async chercher(c, champ, valeurs) { const l = [valeurs].flat(); return [...col(c).values()].filter((d) => l.includes(d[champ])).map((d) => ({ ...d })); },
     async lire(c, id) { const d = col(c).get(id); return d ? { ...d } : null; },
     async ecrire(c, id, champs) { col(c).set(id, { ...(col(c).get(id) ?? { id }), ...champs }); },
     async ajouter(c, champs) { n += 1; col(c).set(`auto${n}`, { id: `auto${n}`, ...champs }); },
