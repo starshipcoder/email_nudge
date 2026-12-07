@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { SIGNAUX, T, cleQuestion } from './brouillons.mjs';
 import { direParcours, parcoursDe } from './parcours.mjs';
 import { direEcart, ecartsDe } from './reperes.mjs';
@@ -22,35 +23,76 @@ const date = (ms) => new Date(ms).toISOString().slice(0, 10);
 const jj = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '');
 
 // Les sources du Mac, ouvertes en lecture seule ; null pour celle qui manque.
-export async function ouvrirSources(dossier = DOSSIER_MIXPANEL) {
+// BUG-EW-19 : l'index des identifiants se construit dans un fil à part (worker), jamais dans celui du serveur, qui
+// se figeait plus de 3 minutes après chaque relevé de nuit. attendreIndex (la passe, les scripts) attend l'index à
+// jour sans bloquer la page ; sinon (une route de la page), on lit l'index prêt, ou en attendant le dernier gardé, et
+// sa construction part en arrière-plan.
+export async function ouvrirSources(dossier = DOSSIER_MIXPANEL, { attendreIndex = true, dictionnaire = DICTIONNAIRE } = {}) {
   const { DatabaseSync } = await import('node:sqlite');
   const ouvrir = (nom) => { const f = path.join(dossier, nom); return existsSync(f) ? new DatabaseSync(f, { readOnly: true }) : null; };
   const liensBase = ouvrir('easyway-liens-revenuecat.sqlite');
   const liens = new Map(liensBase ? liensBase.prepare('SELECT abonne, personne FROM liens').all().map((r) => [r.abonne, r.personne]) : []);
   liensBase?.close();
+  const fichierBase = path.join(dossier, 'easyway.sqlite');
+  let ids = new Map();
+  if (existsSync(fichierBase)) ids = attendreIndex ? await construireIndex(fichierBase) : indexDisponible(fichierBase);
   const mixpanel = ouvrir('easyway.sqlite');
-  return { mixpanel, utilisateurs: ouvrir('easyway-utilisateurs.sqlite'), liens, zones: lireZones(),
-    ids: mixpanel ? indexIds(mixpanel, path.join(dossier, 'easyway.sqlite')) : new Map(),
-    // La fin de la base, en secondes : le dossier dit jusqu'à quand vont ses données (INT-EW-68).
-    fin: mixpanel?.prepare('SELECT max(temps) t FROM evenements').get()?.t ?? null };
+  return { mixpanel, utilisateurs: ouvrir('easyway-utilisateurs.sqlite'), liens, zones: lireZones(dictionnaire), ids,
+    // La fin de la base, en secondes : le dossier dit jusqu'à quand vont ses données (INT-EW-68). Gardée tant que la
+    // base ne change pas : sans index sur le temps, la lire parcourt toute la base.
+    fin: mixpanel ? finDeBase(mixpanel, fichierBase) : null };
+}
+
+const finsLues = new Map();
+function finDeBase(mixpanel, fichierBase) {
+  const version = versionIndex(fichierBase);
+  const gardee = finsLues.get(fichierBase);
+  if (gardee?.version === version) return gardee.fin;
+  const fin = mixpanel.prepare('SELECT max(temps) t FROM evenements').get()?.t ?? null;
+  finsLues.set(fichierBase, { version, fin });
+  return fin;
 }
 
 // L'identifiant RevenueCat d'un inscrit vers sa personne dans Mixpanel, comme liens_revenuecat.py et absents_mixpanel.py :
 // l'id RevenueCat vu par l'app (rc.user_id), l'id RevenueCat qui servait d'identifiant Mixpanel (avant la 7.3.8), ou
-// l'id envoyé par l'app ($user_id). La table de liens, elle, ne relie que les abonnés. ~40 s à construire : gardé dans
-// un fichier à côté de la base (hors git), refait seulement quand la base change.
+// l'id envoyé par l'app ($user_id). La table de liens, elle, ne relie que les abonnés. De 40 s à plus de 3 min à
+// construire : gardé dans un fichier à côté de la base (hors git), refait seulement quand la base change, et hors du
+// fil du serveur (construireIndex, BUG-EW-19).
 // BUG-EW-15 : un ancien utilisateur qui recrée un compte a un nouvel id RevenueCat, que l'app cite dans les propriétés
 // de ses événements sous un autre distinct_id (« d:… ») ; tout id « $RCAnonymousID:… » cité dans un événement de
 // l'app relie donc aussi à sa personne, en dernier recours. Le format de l'index entre dans sa version : un index
 // gardé d'avant ce changement se refait.
 const FORMAT_INDEX = 2;
 const ID_RC = /\$RCAnonymousID:[0-9A-Za-z]+/g;
+const cacheDe = (fichierBase) => path.join(path.dirname(fichierBase), 'iris-index-ids.json');
+export const versionIndex = (fichierBase) => (existsSync(fichierBase) ? `${FORMAT_INDEX}:${statSync(fichierBase).mtimeMs}` : '');
+
+// L'index lu une fois par processus tant que son fichier ne change pas : la page ne relit pas le fichier à chaque
+// fiche (BUG-EW-19).
+const indexEnMemoire = new Map();
+function lireCache(fichierBase) {
+  const garde = indexEnMemoire.get(fichierBase);
+  const cache = cacheDe(fichierBase);
+  if (!existsSync(cache)) return garde ?? null;
+  const mtime = statSync(cache).mtimeMs;
+  if (garde?.mtime === mtime) return garde;
+  try {
+    const c = JSON.parse(readFileSync(cache, 'utf8'));
+    const lu = { version: c.version, mtime, ids: new Map(c.ids) };
+    indexEnMemoire.set(fichierBase, lu);
+    return lu;
+  } catch { return garde ?? null; }
+}
+const retenir = (fichierBase, version, ids) => {
+  const cache = cacheDe(fichierBase);
+  indexEnMemoire.set(fichierBase, { version, mtime: existsSync(cache) ? statSync(cache).mtimeMs : -1, ids });
+};
+
 export function indexIds(mixpanel, fichierBase) {
-  const cache = path.join(path.dirname(fichierBase), 'iris-index-ids.json');
-  const version = existsSync(fichierBase) ? `${FORMAT_INDEX}:${statSync(fichierBase).mtimeMs}` : '';
-  if (existsSync(cache)) {
-    try { const c = JSON.parse(readFileSync(cache, 'utf8')); if (c.version === version) return new Map(c.ids); } catch { /* refait */ }
-  }
+  const cache = cacheDe(fichierBase);
+  const version = versionIndex(fichierBase);
+  const garde = lireCache(fichierBase);
+  if (garde?.version === version) return garde.ids;
   const ids = new Map();
   const ajouter = (rows) => { for (const r of rows) if (r.x && r.x !== 'unknown' && !ids.has(String(r.x))) ids.set(String(r.x), r.u); };
   ajouter(mixpanel.prepare(`SELECT DISTINCT json_extract(e.proprietes, '$."rc.user_id"') x, p.utilisateur u FROM propres p JOIN evenements e ON e.id = p.id
@@ -64,7 +106,46 @@ export function indexIds(mixpanel, fichierBase) {
     for (const x of String(r.x).match(ID_RC) ?? []) if (!ids.has(x)) ids.set(x, r.u);
   }
   try { writeFileSync(cache, JSON.stringify({ version, ids: [...ids] }), { mode: 0o600 }); } catch { /* sans cache, on refera */ }
+  retenir(fichierBase, version, ids);
   return ids;
+}
+
+// L'index à jour, construit dans un worker (index-ids-travail.mjs) qui ouvre la base en lecture seule et écrit le
+// fichier gardé ; une seule construction à la fois par base et par version. lenteurMs ne sert qu'aux tests : le
+// worker tient d'abord son fil occupé, comme une vraie base de 6 millions d'événements.
+const constructions = new Map();
+export function construireIndex(fichierBase, { lenteurMs = 0 } = {}) {
+  const version = versionIndex(fichierBase);
+  const garde = lireCache(fichierBase);
+  if (garde?.version === version) return Promise.resolve(garde.ids);
+  const cle = `${fichierBase}|${version}`;
+  if (constructions.has(cle)) return constructions.get(cle);
+  const promesse = new Promise((resoudre, rejeter) => {
+    const w = new Worker(new URL('./index-ids-travail.mjs', import.meta.url), { workerData: { fichier: fichierBase, lenteurMs } });
+    let fini = false;
+    w.once('message', (m) => {
+      fini = true;
+      if (m?.erreur) return rejeter(new Error(m.erreur));
+      const ids = new Map(m.ids);
+      retenir(fichierBase, m.version, ids);
+      resoudre(ids);
+    });
+    w.once('error', (e) => { fini = true; rejeter(e); });
+    w.once('exit', (code) => { if (!fini) rejeter(new Error(`construction de l'index arrêtée (${code})`)); });
+  }).finally(() => constructions.delete(cle));
+  constructions.set(cle, promesse);
+  return promesse;
+}
+export const indexEnConstruction = () => constructions.size > 0;
+
+// Sans attendre : l'index à jour s'il est prêt ; sinon sa construction part en arrière-plan et l'on rend le dernier
+// index gardé (celui d'une base d'avant), ou un index vide : le dossier se lit alors par la table des liens, comme
+// avant l'index.
+export function indexDisponible(fichierBase) {
+  const garde = lireCache(fichierBase);
+  if (garde?.version === versionIndex(fichierBase)) return garde.ids;
+  construireIndex(fichierBase).catch((e) => console.error('index des identifiants', e.message));
+  return garde?.ids ?? new Map();
 }
 export const personneDe = (sources, rc) => sources.liens.get(rc) ?? sources.ids?.get(rc) ?? rc;
 

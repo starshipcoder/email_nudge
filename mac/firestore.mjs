@@ -111,11 +111,15 @@ export function clientFirestore({ fetcher = fetch, jeton = jetonGcloud() } = {})
 export function jetonGcloud({ executer = run, maintenant = () => Date.now() } = {}) {
   let valeur = null;
   let jusqua = 0;
+  // Des requêtes parallèles (BUG-EW-19) attendent la même demande à gcloud au lieu d'en lancer une chacune.
+  let enCours = null;
   return async () => {
     if (!valeur || maintenant() > jusqua) {
-      const { stdout } = await executer('gcloud', ['auth', 'application-default', 'print-access-token']);
-      valeur = stdout.trim();
-      jusqua = maintenant() + 45 * 60 * 1000;
+      enCours ??= executer('gcloud', ['auth', 'application-default', 'print-access-token']).then(({ stdout }) => {
+        valeur = stdout.trim();
+        jusqua = maintenant() + 45 * 60 * 1000;
+      }).finally(() => { enCours = null; });
+      await enCours;
     }
     return valeur;
   };

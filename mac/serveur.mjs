@@ -121,14 +121,14 @@ const carteEnMemoire = () => (carteCalculee ??= carteDesEmails().catch((e) => { 
 // Le dossier d'un inscrit, lu sur les sources du Mac ; null sans identifiant RevenueCat ou sans base.
 export async function lireDossier(user) {
   if (!user?.revenuecat_id) return null;
-  const sources = await ouvrirSources();
+  const sources = await ouvrirSources(undefined, { attendreIndex: false });
   try { return sources.mixpanel ? dossierDe({ rc: user.revenuecat_id, sources, maintenant: new Date(), user }) : null; } finally { fermerSources(sources); }
 }
 
 // L'usage de chaque abonné d'après Mixpanel, pour les filtres de campagne qui en ont besoin : jours actifs sur les
 // 4 dernières semaines, et s'il paie encore. Les sources s'ouvrent une fois pour tous.
 export async function usageDe(rcs, maintenant = new Date()) {
-  const sources = await ouvrirSources();
+  const sources = await ouvrirSources(undefined, { attendreIndex: false });
   try {
     if (!sources.mixpanel) throw new Error('Base Mixpanel absente.');
     return new Map(rcs.map((rc) => {
@@ -236,7 +236,11 @@ export function application(s, { port, porte = null, preparerMaintenant = null, 
         return json(res, 200, await s.changerReglage(cle, valeur));
       }
       if (route === 'GET /api/journal') return json(res, 200, { lignes: await s.journal() });
-      if (route === 'GET /api/aujourdhui') return json(res, 200, { actions: await s.aujourdhui(), reponses: await s.reponses() });
+      if (route === 'GET /api/aujourdhui') {
+        // Les deux lectures partent ensemble : une requête Firestore coûte environ 0,4 s (BUG-EW-19).
+        const [actions, reponses] = await Promise.all([s.aujourdhui(), s.reponses()]);
+        return json(res, 200, { actions, reponses });
+      }
       if (route === 'POST /api/reponse-lue') return json(res, 200, { ok: await s.reponseLue((await lireCorps(req)).id) });
       if (route === 'GET /api/sante') return json(res, 200, db ? (await db.lire('crm_sante', 'passe')) ?? {} : {});
       if (route === 'GET /api/action') {
@@ -312,10 +316,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const veilleGestes = veilleurGestes();
   const prevenir = async (echec = null, orphelines = null) => {
     try {
-      const reglages = (await db.lire('crm_reglages', 'general')) ?? {};
+      const [lus, actions, reponses] = await Promise.all([db.lire('crm_reglages', 'general'), s.aujourdhui(), s.reponses()]);
+      const reglages = lus ?? {};
       const actif = reglages.notif_telephone ?? true;
       // Une sorte en essai (INT-EW-94) ne sonne pas : elle ne peut pas partir.
-      await veille({ actions: actionsQuiSonnent(await s.aujourdhui(), reglages), reponses: await s.reponses(), orphelines, echec, actif: actif !== false });
+      await veille({ actions: actionsQuiSonnent(actions, reglages), reponses, orphelines, echec, actif: actif !== false });
       await veilleGestes({ actif: actif !== false }).catch((e) => console.error('ntfy gestes', e.message));
     } catch (e) { console.error('ntfy', e.message); }
   };
@@ -405,7 +410,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const alerte = vieille ? 'pas de passe depuis plus de 2 h' : sante.ok === false ? (sante.problemes ?? []).join(', ') : '';
       // L'alerte des gestes de la nuit (EW-36), si elle date d'hier : sa ligne, sans rang ni replay.
       const gestes = ligneGestesDHier(undefined, maintenant);
-      notifier((await s.aujourdhui()).length, (await s.reponses()).length, [alerte, gestes].filter(Boolean).join(', '));
+      const [actions, reponses] = await Promise.all([s.aujourdhui(), s.reponses()]);
+      notifier(actions.length, reponses.length, [alerte, gestes].filter(Boolean).join(', '));
     } catch (e) { notifier(0, 0, `Iris CRM ne lit plus sa base : ${e.message}`); }
   }, 60 * 1000);
 }
