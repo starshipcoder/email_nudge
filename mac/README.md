@@ -57,6 +57,7 @@ Ce que le code tient aujourd'hui. Un agent qui code ici ne voit pas le cadrage d
 
 **Ce que dit le texte**
 - Un point à vérifier (usage inconnu, base Mixpanel de plus de 36 h) bloque l'envoi jusqu'à « C'est vérifié » ou une correction du texte (`preparer.mjs`, `actionDe` ; `envoi.mjs`, `envoyerAction` ; `suivi.mjs`, `suivi().verifier`).
+- Un modèle changé refait les e-mails déjà préparés (EW-95, fondateur, 07/12) : à chaque passe, et donc au démarrage, avant tout envoi automatique, le sujet, le corps et la traduction française de chaque action prête ou reportée (bienvenue, fin d'essai, essai annulé, résiliation, onboarding, gros utilisateur) sont refaits depuis le modèle actuel, avec les variables gardées sur l'action (langue, modèle, fin d'essai, suite du questionnaire) et la signature des Réglages ; le journal dit combien. Jamais une action modifiée à la main (`modifie_a_la_main`), ni à traduction corrigée, ni envoyée, ignorée ou close ; le statut et un point à vérifier ne bougent pas. Une action créée avant, sans ses variables, garde son texte (`rerendre.mjs`, `remettreAJour` ; tests : `mac/test/rerendre.test.mjs`).
 - Une campagne ne part pas sans son hypothèse, sa mesure, son seuil et sa date de lecture, sauf TEST (`campagnes.mjs`, `manqueHypothese`) ; seule la variable `{{signature}}` est acceptée (`campagnes.mjs`, `rendreTexte`).
 
 **La langue**

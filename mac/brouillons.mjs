@@ -227,7 +227,7 @@ export const ESSAI_REPONSE = {
 export const estLivreur = (d, u = null) => [u?.role, d?.parcours?.onboarding?.metier, d?.usage?.metier].some((m) => /livreur|delivery/i.test(String(m ?? '')));
 
 // La suite de l'e-mail selon sa réponse récente au questionnaire, ou null (la ligne pour tous).
-function suiteEssai(d, store) {
+export function suiteEssai(d, store) {
   const r = d && reponseRecente(d) ? d.questionnaire.raison : null;
   if (r === 'tooExpensive') return estLivreur(d) && store === 'APP_STORE' ? 'boxy' : 'gratuit';
   if (r === 'noNeedOfPremiumFeature') return 'gratuit';
@@ -252,7 +252,10 @@ export const DEPART = {
     merci: 'Cancelou a sua assinatura do Easy Way e disse-me porquê na app, obrigado.' },
 };
 export function brouillonDepart(d, langue, signature, { store = null } = {}) {
-  const suite = suiteEssai(d, store);
+  return texteDepart(suiteEssai(d, store), langue, signature);
+}
+// Le texte depuis la suite déjà choisie (EW-95) : l'action garde sa suite, la passe refait le texte depuis le modèle actuel.
+export function texteDepart(suite, langue, signature) {
   const rendre = (lg) => {
     const D = DEPART[lg] ?? DEPART.en; const bonjour = (T[lg] ?? T.en).bonjour;
     const milieu = suite ? [D.merci, (ESSAI_REPONSE[lg] ?? ESSAI_REPONSE.en)[suite]] : [D.ligne];
@@ -264,7 +267,9 @@ export function brouillonDepart(d, langue, signature, { store = null } = {}) {
 
 // L'e-mail d'essai annulé et sa traduction française : la suite de sa réponse, sinon la ligne pour tous.
 export function brouillonEssaiAnnule(d, langue, signature, { store = null } = {}) {
-  const suite = suiteEssai(d, store);
+  return texteEssaiAnnule(suiteEssai(d, store), langue, signature);
+}
+export function texteEssaiAnnule(suite, langue, signature) {
   const rendre = (lg) => {
     if (!suite) { const t = ESSAI_COURT[lg] ?? ESSAI_COURT.en; return { sujet: t.sujet, corps: `${t.corps}\n\n${signature}` }; }
     const R = ESSAI_REPONSE[lg] ?? ESSAI_REPONSE.en; const bonjour = (T[lg] ?? T.en).bonjour;

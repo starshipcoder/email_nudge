@@ -19,6 +19,7 @@ import { direSource, langueDePersonne } from './langues.mjs';
 import { ligneGestesDHier, veilleur, veilleurGestes } from './notif.mjs';
 import { preparerAvis } from './avis.mjs';
 import { estGros, preparerContacts, questionsDe } from './contacter.mjs';
+import { remettreAJour } from './rerendre.mjs';
 import { relireLivraisons, resendLecture } from './livraison.mjs';
 import { envoyerNtfy } from './notif.mjs';
 import { personneDe } from './dossier.mjs';
@@ -324,6 +325,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try {
       const r = { ...(await passeDuMac(db)), relances: await camp.relances() };
       const problemes = [];
+      // EW-95 : un modèle changé refait le texte des e-mails déjà préparés (sauf ceux modifiés à la main), avant tout envoi
+      // automatique. La passe tourne aussi au démarrage du service.
+      try {
+        r.textes = await remettreAJour({ db });
+        if (r.textes.erreurs) problemes.push(`${r.textes.erreurs} texte(s) préparé(s) non refait(s)`);
+      } catch (e) { r.textes = `erreur : ${e.message}`; problemes.push(`textes préparés : ${e.message}`); }
       if (r.erreurs) problemes.push(`${r.erreurs} action(s) non créée(s)`);
       if (r.raison) problemes.push(r.raison);
       if (r.base_en_retard) problemes.push('base Mixpanel en retard');

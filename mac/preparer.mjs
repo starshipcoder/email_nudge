@@ -3,7 +3,7 @@
 import { adressesArretees, cleAdresse, cleUtilisateur, rattraperArrets } from './envoi.mjs';
 import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
 import { aUtiliseEssai, ancienUtilisateur, departApresPremierDebit, resumer } from './dossier.mjs';
-import { brouillonDepart, brouillonEssaiAnnule, estLivreur } from './brouillons.mjs';
+import { estLivreur, suiteEssai, texteDepart, texteEssaiAnnule } from './brouillons.mjs';
 import { langueDePersonne } from './langues.mjs';
 
 const H = 3600 * 1000;
@@ -160,15 +160,19 @@ export function actionDe(c, { tournees, signature, maintenant, dossierPour = nul
     // Le texte est le même pour tous ; la variante garde seulement l'usage, pour lire la mesure (§ 5 de la spec).
     const n = tournees(c.user.revenuecat_id) ?? 0;
     const { sujet, corps, traduction_fr } = rendreAvecTraduction('essai_j2', langue, (lg) => ({ jour_fin: jourFin(c.fait.fin, lg, dossier?.pays), signature }));
+    // `fin` et `fuseau_pays` gardent les variables du texte : la passe le refait si le modèle change (EW-95).
     return { id: `essai_j2__${cle}__${c.fait.transaction}`, type: 'essai_j2', variante: n > 0 ? 'usage' : 'peu_usage', user_id: c.user.id,
-      statut: 'prete', sujet, corps, langue, ...source, ...(traduction_fr ? { traduction_fr } : {}),
+      statut: 'prete', sujet, corps, langue, ...source, ...(traduction_fr ? { traduction_fr } : {}), fin: c.fait.fin, fuseau_pays: dossier?.pays ?? null,
       echeance: new Date(new Date(c.fait.fin).getTime() - AVANT_PRELEVEMENT), cree_le: maintenant };
   }
   if (c.type === 'essai_annule') {
     // Une suite par réponse au questionnaire, sinon une ligne pour tous (fondateur, 26/11). Le texte ne cite que sa
     // raison, jamais son usage : rien à vérifier. Le résumé de son dossier reste joint, pour le fondateur.
-    const { sujet, corps, traduction_fr } = brouillonEssaiAnnule(dossier, langue, signature, { store: c.fait.store });
+    // La suite choisie est gardée sur l'action (`aucune` : la ligne pour tous) : la passe refait le texte si le modèle change (EW-95).
+    const suite = suiteEssai(dossier, c.fait.store);
+    const { sujet, corps, traduction_fr } = texteEssaiAnnule(suite, langue, signature);
     return { id: `essai_annule__${cle}__${c.fait.transaction}`, type: 'essai_annule', user_id: c.user.id, statut: 'prete', sujet, corps, langue, ...source, store: c.fait.store ?? null,
+      suite: suite ?? 'aucune',
       ...(traduction_fr ? { traduction_fr } : {}),
       ...(dossier ? { variante: 'dossier', resume: resumer(dossier, maintenant) } : {}),
       echeance: new Date(c.fait.temps + FENETRE_RESILIATION), cree_le: maintenant };
@@ -180,10 +184,11 @@ export function actionDe(c, { tournees, signature, maintenant, dossierPour = nul
   if (sansEnvoi) return { id, type: 'resiliation', user_id: c.user.id, statut: 'sans_envoi', raison: ESSAI_OUBLIE, echeance, cree_le: maintenant };
   // La suite de sa réponse au questionnaire, sinon une ligne (fondateur, 26/11) : le texte ne cite ni son usage ni ce
   // qu'on voit de notre côté. Le résumé de son dossier reste joint, pour le fondateur.
-  const { sujet, corps, traduction_fr } = brouillonDepart(dossier, langue, signature, { store: c.fait.store });
+  const suite = suiteEssai(dossier, c.fait.store);
+  const { sujet, corps, traduction_fr } = texteDepart(suite, langue, signature);
   // Une seule résiliation par personne (Q-EW-63) : preparer ne la crée pas si la personne en a déjà une.
   return { id, type: 'resiliation', user_id: c.user.id, statut: 'prete', sujet, corps, langue, ...source, store: c.fait.store ?? null,
-    ...(traduction_fr ? { traduction_fr } : {}), ...(aVerifier ? { a_verifier: aVerifier } : {}),
+    suite: suite ?? 'aucune', ...(traduction_fr ? { traduction_fr } : {}), ...(aVerifier ? { a_verifier: aVerifier } : {}),
     ...(dossier ? { variante: 'dossier', resume: resumer(dossier, maintenant) } : {}),
     echeance, cree_le: maintenant };
 }
