@@ -156,16 +156,16 @@ for (const L of Object.values(T)) {
   L.signaux['Event-ImportGsheetError'] ??= L.signaux['Event-ImportExcelError'];
 }
 
-// L'essai annulé (fondateur, 26/11, version D) : une seule ligne, la même pour tous, avec ou sans réponse au questionnaire.
-// Transposée de « what were you hoping it would do? » (environ 20 % de réponses sur une centaine d'envois,
-// hephaistos research/donnees/citations-voix.csv, resil-3, « fort »). Brique emails-utilisateurs.
+// L'essai annulé (fondateur, 08/12) : dire qu'une personne est là, sans pousser ni questionner ; un ton humain et pro
+// (« le créateur », jamais « seul »), un seul emoji. Remplace la question « qu'espériez-vous… » du 26/11. Même texte pour
+// qui n'a pas répondu au questionnaire, ou a répondu « autre raison ». Relu par Fable. Brique emails-utilisateurs.
 export const ESSAI_COURT = {
-  fr: { sujet: 'Votre essai Easy Way', corps: "Bonjour,\n\nVous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?" },
-  en: { sujet: 'Your Easy Way trial', corps: 'Hello,\n\nYou cancelled your Easy Way trial. What were you hoping the app would do for you?' },
-  de: { sujet: 'Ihre Easy Way Testphase', corps: 'Hallo,\n\nSie haben Ihre Easy Way Testphase beendet. Was hatten Sie sich von der App erhofft?' },
-  es: { sujet: 'Su prueba de Easy Way', corps: 'Hola:\n\nHa cancelado su prueba de Easy Way. ¿Qué esperaba que la app hiciera por usted?' },
-  it: { sujet: 'La sua prova di Easy Way', corps: "Buongiorno,\n\nha annullato la sua prova di Easy Way. Che cosa sperava che l'app facesse per lei?" },
-  pt: { sujet: 'O seu teste do Easy Way', corps: 'Olá,\n\nCancelou o seu teste do Easy Way. O que esperava que a app fizesse por si?' },
+  fr: { sujet: 'Easy Way', corps: "Bonjour,\n\nJe suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂\n\nSi quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.\n\nBonne journée," },
+  en: { sujet: 'Easy Way', corps: "Hello,\n\nI'm Harold, the creator of Easy Way. You cancelled your trial, no problem 🙂\n\nIf anything was missing or bothered you, let me know, even just a few words: it really helps.\n\nHave a good day," },
+  de: { sujet: 'Easy Way', corps: 'Hallo,\n\nich bin Harold, der Gründer von Easy Way. Sie haben die Testphase beendet, kein Problem 🙂\n\nWenn Ihnen etwas gefehlt oder Sie etwas gestört hat, sagen Sie es mir, gern auch in ein paar Worten: Das hilft mir wirklich.\n\nEinen schönen Tag noch,' },
+  es: { sujet: 'Easy Way', corps: 'Hola:\n\nSoy Harold, el creador de Easy Way. Ha cancelado la prueba, no pasa nada 🙂\n\nSi algo le faltó o le molestó, dígamelo, aunque sea en dos palabras: me ayuda de verdad.\n\nQue tenga un buen día,' },
+  it: { sujet: 'Easy Way', corps: "Buongiorno,\n\nsono Harold, il creatore di Easy Way. Ha interrotto la prova, nessun problema 🙂\n\nSe qualcosa le è mancato o le ha dato fastidio, me lo dica, anche in due parole: mi aiuta davvero.\n\nBuona giornata," },
+  pt: { sujet: 'Easy Way', corps: 'Olá,\n\nSou o Harold, o criador do Easy Way. Cancelou o teste, não há problema 🙂\n\nSe algo lhe faltou ou lhe desagradou, diga-me, nem que seja em duas palavras: ajuda-me mesmo.\n\nTenha um bom dia,' },
 };
 
 // Une réponse par objection du questionnaire (fondateur, 26/11). « merci » ouvre ; puis la suite de sa raison.
@@ -271,7 +271,7 @@ export function brouillonEssaiAnnule(d, langue, signature, { store = null } = {}
 }
 export function texteEssaiAnnule(suite, langue, signature) {
   const rendre = (lg) => {
-    if (!suite) { const t = ESSAI_COURT[lg] ?? ESSAI_COURT.en; return { sujet: t.sujet, corps: `${t.corps}\n\n${signature}` }; }
+    if (!suite) { const t = ESSAI_COURT[lg] ?? ESSAI_COURT.en; return { sujet: t.sujet, corps: `${t.corps}\n${signature}` }; }
     const R = ESSAI_REPONSE[lg] ?? ESSAI_REPONSE.en; const bonjour = (T[lg] ?? T.en).bonjour;
     return { sujet: (ESSAI_COURT[lg] ?? ESSAI_COURT.en).sujet, corps: [bonjour, R.merci, R[suite], signature].join('\n\n') };
   };

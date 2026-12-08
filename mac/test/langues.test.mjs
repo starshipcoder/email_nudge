@@ -83,14 +83,17 @@ test('chaque modèle et chaque brouillon existe dans les six langues, sans trou'
   }
 });
 
-test('le texte court de l’essai annulé existe dans les six langues, une seule question, signé', async () => {
+test('le texte court de l’essai annulé existe dans les six langues, sans question ni lien, signé', async () => {
   const { ESSAI_COURT, brouillonEssaiAnnule } = await import('../brouillons.mjs');
   for (const l of LANGUES) {
     const b = brouillonEssaiAnnule({ questionnaire: null }, l, 'Prénom');
     assert.ok(ESSAI_COURT[l], l);
-    assert.equal((b.corps.match(/[?]/g) ?? []).length, 1, l);
+    assert.equal((b.corps.match(/[?¿]/g) ?? []).length, 0, l);
+    assert.doesNotMatch(b.corps, /https?:/, l);
+    assert.equal((b.corps.match(/\p{Extended_Pictographic}/gu) ?? []).length, 1, l);
     assert.match(b.corps, /Prénom$/, l);
-    if (l !== 'fr') assert.match(b.traduction_fr.corps, /Qu'est-ce que vous espériez que l'app fasse pour vous \?/);
+    assert.ok(b.corps.split(/\s+/).length <= 50, `${l} : trop long`);
+    if (l !== 'fr') assert.match(b.traduction_fr.corps, /dites-le-moi, même en deux mots/);
   }
 });
 
@@ -149,7 +152,7 @@ test('essai annulé : une suite par réponse au questionnaire, dans les six lang
   assert.match(fr(dossier('noNeedOfPremiumFeature')), /La version gratuite reste à vous/);
   for (const r of ['dontNeedAnymore', 'missingFeatures', 'tooSlow', 'difficultToUse']) assert.match(fr(dossier(r)), new RegExp(`^${MERCI}`), r);
   // Autre raison, pas de réponse, ou une réponse de plus de 60 jours : la ligne pour tous.
-  const LIGNE = /^Bonjour,\n\nVous avez annulé votre essai d'Easy Way\. Qu'est-ce que vous espériez que l'app fasse pour vous \?\n\nHarold$/;
+  const LIGNE = /^Bonjour,\n\nJe suis Harold, le créateur d'Easy Way\. Vous avez arrêté l'essai, pas de souci 🙂\n\nSi quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment\.\n\nBonne journée,\nHarold$/u;
   assert.match(fr(dossier('other')), LIGNE);
   assert.match(fr(null), LIGNE);
   assert.match(fr({ questionnaire: { raison: 'tooSlow', le: '2026-08-01' }, calcule_le: '2026-12-02' }), LIGNE);

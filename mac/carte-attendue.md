@@ -101,7 +101,7 @@ Exemple : scénario « Essai iOS utilisé, puis payé ».
 
 Exemple : scénario « Essai annulé : trop cher, livreur sur iPhone ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -116,7 +116,7 @@ Exemple : scénario « Essai annulé : trop cher, livreur sur iPhone ».
 
 Exemple : scénario « Essai annulé : trop cher, pas livreur ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -130,7 +130,7 @@ Exemple : scénario « Essai annulé : trop cher, pas livreur ».
 
 Exemple : scénario « Essai annulé : plus besoin ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -144,7 +144,7 @@ Exemple : scénario « Essai annulé : plus besoin ».
 
 Exemple : scénario « Essai annulé : il manque des fonctions ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -158,7 +158,7 @@ Exemple : scénario « Essai annulé : il manque des fonctions ».
 
 Exemple : scénario « Essai annulé : trop de bugs ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -172,7 +172,7 @@ Exemple : scénario « Essai annulé : trop de bugs ».
 
 Exemple : scénario « Essai annulé : trop lente ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -186,7 +186,7 @@ Exemple : scénario « Essai annulé : trop lente ».
 
 Exemple : scénario « Essai annulé : difficile à utiliser ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -200,12 +200,15 @@ Exemple : scénario « Essai annulé : difficile à utiliser ».
 
 Exemple : scénario « Essai annulé : autre raison ».
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Résiliation (mêmes réponses que l’essai annulé)
@@ -494,12 +497,15 @@ Langue de la personne : français, d'après l'app.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Essai annulé dans l’heure, puis repris
@@ -543,12 +549,15 @@ Langue de la personne : français, d'après l'app.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 #### Rappel de fin d’essai : envoyé
@@ -619,12 +628,15 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Essai annulé le 3e jour, sans réponse au questionnaire
@@ -643,12 +655,15 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Essai annulé avec une réponse au questionnaire
@@ -668,7 +683,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -710,12 +725,15 @@ Langue de la personne : français, d'après l'app.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Essai annulé, puis payé deux jours après
@@ -735,12 +753,15 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Résiliation, sans dossier lisible
@@ -1227,12 +1248,15 @@ Langue de la personne : français, d'après l'app.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Personne au Mexique, fin d’essai un vendredi soir
@@ -1329,12 +1353,15 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : portugais, d'après le pays (BR).
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
 
 ### Langue inconnue, pays Belgique
@@ -1597,7 +1624,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1625,7 +1652,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1652,7 +1679,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1679,7 +1706,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1706,7 +1733,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1733,7 +1760,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1760,7 +1787,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1787,7 +1814,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1814,7 +1841,7 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
@@ -1841,10 +1868,13 @@ Résultat : Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Votre essai Easy Way
+> **Objet :** Easy Way
 >
 > Bonjour,
 >
-> Vous avez annulé votre essai d'Easy Way. Qu'est-ce que vous espériez que l'app fasse pour vous ?
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
 >
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
 > Harold
