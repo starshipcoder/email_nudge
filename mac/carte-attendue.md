@@ -91,20 +91,13 @@ Exemple : scénario « Essai iOS utilisé, puis payé ».
 
 Exemple : scénario « Nouveau sans aucun client à J2 ».
 
-> **Objet :** Le plus simple pour ajouter vos clients
+> **Objet :** Quelques adresses suffisent pour démarrer
 >
 > Bonjour,
 >
-> Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+> Pour démarrer avec Easy Way, pas besoin de tout importer : les adresses de votre prochaine tournée suffisent, même tapées à la main. Le reste viendra plus tard.
 >
-> - dans votre téléphone : importez vos contacts ;
-> - dans un fichier Excel : importez ce fichier ;
-> - dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
-> - sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
->
-> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
->
-> Si quelque chose coince, répondez à cet e-mail : je vous aide.
+> Si quelque chose coince, répondez-moi : je vous aide 🙂
 >
 > Harold
 
@@ -1588,20 +1581,13 @@ Langue de la personne : français, d'après l'app.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Le plus simple pour ajouter vos clients
+> **Objet :** Quelques adresses suffisent pour démarrer
 >
 > Bonjour,
 >
-> Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+> Pour démarrer avec Easy Way, pas besoin de tout importer : les adresses de votre prochaine tournée suffisent, même tapées à la main. Le reste viendra plus tard.
 >
-> - dans votre téléphone : importez vos contacts ;
-> - dans un fichier Excel : importez ce fichier ;
-> - dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
-> - sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
->
-> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
->
-> Si quelque chose coince, répondez à cet e-mail : je vous aide.
+> Si quelque chose coince, répondez-moi : je vous aide 🙂
 >
 > Harold
 
@@ -1666,20 +1652,13 @@ Langue de la personne : français, d'après l'app.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Le plus simple pour ajouter vos clients
+> **Objet :** Quelques adresses suffisent pour démarrer
 >
 > Bonjour,
 >
-> Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+> Pour démarrer avec Easy Way, pas besoin de tout importer : les adresses de votre prochaine tournée suffisent, même tapées à la main. Le reste viendra plus tard.
 >
-> - dans votre téléphone : importez vos contacts ;
-> - dans un fichier Excel : importez ce fichier ;
-> - dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
-> - sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
->
-> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
->
-> Si quelque chose coince, répondez à cet e-mail : je vous aide.
+> Si quelque chose coince, répondez-moi : je vous aide 🙂
 >
 > Harold
 

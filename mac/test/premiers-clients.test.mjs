@@ -190,13 +190,15 @@ test('la porte : relu chez RevenueCat, il ne part pas à moins de 132 h de la fi
   assert.deepEqual(await avecRappel.envoyer(), { statut: 'bloquee', raison: "rappel de fin d'essai proche" });
 });
 
-test('le texte : 6 langues, une seule action (le guide), l’aide en fin, aucune question, différent de la bienvenue', () => {
+test('le texte (fondateur, 08/12) : 6 langues, aucun lien ni liste, des adresses et jamais des clients, l’aide en fin, aucune question, un seul emoji, différent de la bienvenue', () => {
+  assert.equal(MODELES.premiers_clients.fr[0], 'Quelques adresses suffisent pour démarrer');
   for (const [lg, [sujet, corps]] of Object.entries(MODELES.premiers_clients)) {
     const texte = rendre('premiers_clients', lg, { signature: SIG });
-    assert.ok(!/[?¿]/.test((sujet + corps).replace(/https:\/\/\S+/g, '')), `${lg} : pas de question`);
-    assert.equal((corps.match(/https:\/\//g) ?? []).length, 1, `${lg} : un seul lien`);
-    assert.match(corps, new RegExp(`premiers-clients\\?lang=${lg === 'fr' ? 'fr' : 'en'}`), lg);
-    assert.equal((corps.match(/^- /gm) ?? []).length, 4, `${lg} : quatre façons`);
+    assert.ok(!/[?¿]/.test(sujet + corps), `${lg} : pas de question`);
+    assert.equal((corps.match(/https:\/\//g) ?? []).length, 0, `${lg} : pas de lien, la bienvenue l’a déjà`);
+    assert.equal((corps.match(/^- /gm) ?? []).length, 0, `${lg} : pas de liste`);
+    assert.doesNotMatch(sujet + corps, /client|customer|Kunde|cliente/i, `${lg} : livreurs compris, des adresses`);
+    assert.equal([...(sujet + corps).matchAll(/\p{Extended_Pictographic}/gu)].length, 1, `${lg} : un seul emoji`);
     assert.ok(texte.corps.endsWith(`\n\n${SIG}`), lg);
     assert.notEqual(sujet, MODELES.bienvenue[lg][0], lg);
   }

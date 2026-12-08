@@ -172,92 +172,50 @@ Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
 {{signature}}`],
   },
   // L'e-mail des premiers clients (EW-72), à J2, seulement à qui n'a encore ajouté aucun client : une seule chose à
-  // faire, partir de là où sont ses clients, et l'aide offerte en fin, sans question (fondateur, 04/12). La bienvenue
-  // dit qu'on n'a rien à ressaisir ; celui-ci donne la façon la plus simple pour chaque endroit. Texte à valider par le
-  // fondateur : la sorte reste en essai jusqu'à son oui (sortes.mjs, NOUVELLES_EN_ESSAI).
+  // faire, et l'aide offerte en fin, sans question (fondateur, 04/12). Texte validé par le fondateur le 08/12, avec ses
+  // preuves : la bienvenue donne déjà les sources et le guide, celui-ci dit qu'il suffit de quelques adresses, même tapées
+  // (livreurs compris, donc « adresses » et jamais « clients ») ; cinq langues traduites et relues par Fable.
   premiers_clients: {
-    fr: ['Le plus simple pour ajouter vos clients', `Bonjour,
+    fr: ["Quelques adresses suffisent pour démarrer", `Bonjour,
 
-Le plus simple pour ajouter vos clients dépend de l'endroit où ils sont aujourd'hui :
+Pour démarrer avec Easy Way, pas besoin de tout importer : les adresses de votre prochaine tournée suffisent, même tapées à la main. Le reste viendra plus tard.
 
-- dans votre téléphone : importez vos contacts ;
-- dans un fichier Excel : importez ce fichier ;
-- dans votre CRM : exportez-les en fichier Excel, puis importez-le ;
-- sur une liste d'adresses : copiez-la, puis collez-la dans l'app.
-
-Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
-
-Si quelque chose coince, répondez à cet e-mail : je vous aide.
+Si quelque chose coince, répondez-moi : je vous aide 🙂
 
 {{signature}}`],
-    en: ['The simplest way to add your customers', `Hello,
+    en: ["A few addresses are all you need to get started", `Hello,
 
-The simplest way to add your customers depends on where they are today:
+To get started with Easy Way, there's no need to import everything: the addresses for your next route are enough, even typed in by hand. The rest can come later.
 
-- in your phone: import your contacts;
-- in an Excel file: import that file;
-- in your CRM: export them to an Excel file, then import it;
-- on a list of addresses: copy it, then paste it into the app.
-
-The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
-
-If anything gets in the way, reply to this email and I'll help you.
+If you get stuck, just reply to this email: I'm happy to help 🙂
 
 {{signature}}`],
-    de: ['So fügen Sie Ihre Kunden am einfachsten hinzu', `Hallo,
+    de: ["Ein paar Adressen reichen für den Start", `Hallo,
 
-wie Sie Ihre Kunden am einfachsten hinzufügen, hängt davon ab, wo sie heute sind:
+um mit Easy Way loszulegen, müssen Sie nicht alles importieren: Die Adressen Ihrer nächsten Tour genügen, auch von Hand eingetippt. Der Rest kann später folgen.
 
-- in Ihrem Handy: Importieren Sie Ihre Kontakte.
-- in einer Excel-Datei: Importieren Sie diese Datei.
-- in Ihrem CRM: Exportieren Sie sie als Excel-Datei und importieren Sie diese.
-- auf einer Adressliste: Kopieren Sie sie und fügen Sie sie in die App ein.
-
-Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.com/premiers-clients?lang=en
-
-Wenn etwas hakt, antworten Sie auf diese E-Mail, ich helfe Ihnen.
+Wenn es irgendwo hakt, antworten Sie mir einfach: Ich helfe Ihnen gern 🙂
 
 {{signature}}`],
-    es: ['La forma más sencilla de añadir sus clientes', `Hola:
+    es: ["Unas pocas direcciones bastan para empezar", `Hola:
 
-La forma más sencilla de añadir sus clientes depende de dónde estén hoy:
+Para empezar con Easy Way no hace falta importarlo todo: bastan las direcciones de su próxima ruta, aunque las escriba a mano. El resto vendrá después.
 
-- en su teléfono: importe sus contactos;
-- en un archivo de Excel: importe ese archivo;
-- en su CRM: expórtelos a un archivo de Excel y luego impórtelo;
-- en una lista de direcciones: cópiela y péguela en la app.
-
-La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-clients?lang=en
-
-Si algo se le complica, responda a este correo y le ayudo.
+Si se atasca en algún punto, respóndame: le ayudo 🙂
 
 {{signature}}`],
-    it: ['Il modo più semplice per aggiungere i suoi clienti', `Buongiorno,
+    it: ["Bastano pochi indirizzi per iniziare", `Buongiorno,
 
-il modo più semplice per aggiungere i suoi clienti dipende da dove si trovano oggi:
+per iniziare con Easy Way non serve importare tutto: bastano gli indirizzi del suo prossimo giro, anche inseriti a mano. Il resto verrà dopo.
 
-- nel suo telefono: importi i suoi contatti;
-- in un file Excel: importi quel file;
-- nel suo CRM: li esporti in un file Excel, poi lo importi;
-- in un elenco di indirizzi: lo copi, poi lo incolli nell'app.
-
-La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premiers-clients?lang=en
-
-Se qualcosa non va, risponda a questa e-mail: la aiuto io.
+Se qualcosa non va, mi risponda: la aiuto volentieri 🙂
 
 {{signature}}`],
-    pt: ['A forma mais simples de adicionar os seus clientes', `Olá,
+    pt: ["Alguns endereços já bastam para começar", `Olá,
 
-A forma mais simples de adicionar os seus clientes depende de onde eles estão hoje:
+Para começar a usar o Easy Way, não precisa importar tudo: os endereços da sua próxima rota já bastam, mesmo digitados à mão. O resto pode vir depois.
 
-- no seu telefone: importe os seus contactos;
-- num ficheiro Excel: importe esse ficheiro;
-- no seu CRM: exporte-os para um ficheiro Excel e depois importe-o;
-- numa lista de moradas: copie-a e depois cole-a na app.
-
-O guia, passo a passo (em inglês): https://www.easyway-planner.com/premiers-clients?lang=en
-
-Se alguma coisa não correr bem, responda a este e-mail e eu ajudo.
+Se travar em algum ponto, é só me responder: eu ajudo você 🙂
 
 {{signature}}`],
   },
