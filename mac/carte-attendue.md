@@ -42,7 +42,7 @@ Contacts (onboarding, gros utilisateurs)
 ├─ onboarding pas fini, ni essai ni abonnement .... Onboarding abandonné
 └─ 12 jours actifs en 4 semaines, 10 tournées ..... Gros utilisateur
 Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → aucun
-            72 h entre deux e-mails (sauf le rappel et le bug corrigé)
+            72 h entre deux e-mails (sauf le rappel, l’essai annulé et le bug corrigé)
 ```
 
 - Écart avec l’arbre validé, « Essai arrêté », « arrêté par nous » : voulu : aucun. La fiche Firebase ne dit pas qui a arrêté : le code y voit un arrêt par la personne.
@@ -320,10 +320,10 @@ Exemple : scénario « Gros utilisateur ».
 | Essai Android non utilisé | Inscrit depuis 20 jours, essai Google Play de 14 jours, aucune tournée ; l’essai se convertit. | Rappel de fin d’essai (fr) | préparé J12, envoyé J12 |
 | Essai Android non utilisé | Inscrit depuis 20 jours, essai Google Play de 14 jours, aucune tournée ; l’essai se convertit. | aucun | Bienvenue : rien de préparé (inscrit depuis plus de 72 h : pas de bienvenue rattrapée) |
 | Essai annulé dans l’heure | S’inscrit, démarre un essai et l’annule 30 minutes après. | Bienvenue (fr) | préparé J0, envoyé J0 |
-| Essai annulé dans l’heure | S’inscrit, démarre un essai et l’annule 30 minutes après. | Essai annulé (fr) | préparé J0, retenu J0 (trop tôt), envoyé J3 |
-| Essai annulé dans l’heure, puis repris | Annule son essai 30 minutes après l’avoir démarré, le reprend le soir, puis paie à la fin de l’essai. | Bienvenue (fr) | préparé J0, envoyé J0 |
-| Essai annulé dans l’heure, puis repris | Annule son essai 30 minutes après l’avoir démarré, le reprend le soir, puis paie à la fin de l’essai. | aucun | Essai annulé : préparé J0, retenu J0 (trop tôt), bloqué J0 : a repris son essai ou payé |
-| Essai annulé dans l’heure, puis repris | Annule son essai 30 minutes après l’avoir démarré, le reprend le soir, puis paie à la fin de l’essai. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
+| Essai annulé dans l’heure | S’inscrit, démarre un essai et l’annule 30 minutes après. | Essai annulé (fr) | préparé J0, envoyé J0 |
+| Essai annulé dans l’heure, puis repris | Annule son essai 30 minutes après l’avoir démarré, le reprend 10 minutes plus tard, avant la passe suivante, puis paie à la fin de l’essai. (Depuis le 08/12, l’essai annulé part à la passe qui suit l’annulation : une reprise plus tardive arrive après l’e-mail.) | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Essai annulé dans l’heure, puis repris | Annule son essai 30 minutes après l’avoir démarré, le reprend 10 minutes plus tard, avant la passe suivante, puis paie à la fin de l’essai. (Depuis le 08/12, l’essai annulé part à la passe qui suit l’annulation : une reprise plus tardive arrive après l’e-mail.) | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
+| Essai annulé dans l’heure, puis repris | Annule son essai 30 minutes après l’avoir démarré, le reprend 10 minutes plus tard, avant la passe suivante, puis paie à la fin de l’essai. (Depuis le 08/12, l’essai annulé part à la passe qui suit l’annulation : une reprise plus tardive arrive après l’e-mail.) | aucun | Essai annulé : rien de préparé (essai repris avant la passe : rien à écrire) |
 | Essai fini par une carte refusée | Essai App Store, la carte est refusée à la fin de l’essai (raison BILLING_ERROR). | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
 | Essai fini par une carte refusée | Essai App Store, la carte est refusée à la fin de l’essai (raison BILLING_ERROR). | aucun | Essai annulé : rien de préparé (carte refusée : « vous avez annulé » serait faux) |
 | Essai remboursé par le support | Essai App Store remboursé par le support le 2e jour (raison CUSTOMER_SUPPORT). | aucun | Essai annulé : rien de préparé (remboursement : pas un choix de la personne) |
@@ -361,7 +361,7 @@ Exemple : scénario « Gros utilisateur ».
 | Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | aucun | Rappel de fin d’essai : préparé J5, bloqué J5 : adresse en rebond |
 | Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
-| Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Essai annulé (fr) | préparé J6, retenu J6 (trop tôt), envoyé J8 |
+| Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Essai annulé (fr) | préparé J6, envoyé J6 |
 | Personne au Mexique, fin d’essai un vendredi soir | App en espagnol, au Mexique ; l’essai finit vendredi à 23 h 30 UTC, déjà samedi 0 h 30 à Paris, encore vendredi au Mexique. | Rappel de fin d’essai (es) | préparé J6, envoyé J6 |
 | Bug corrigé pour une personne en allemand | App en allemand ; signale un bug, le fondateur le note corrigé en 7.6.9, la version sort sur l’App Store. | aucun | Bug corrigé : préparé J2, retenu J2 (à vérifier : le titre public est en français : le traduire dans le texte), expiré J33 |
 | Résiliation en italien | App en italien ; payant qui arrête ; pas de dossier lisible. | Résiliation, modèle (it) | préparé J2, envoyé J2 |
@@ -464,9 +464,9 @@ Langue de la personne : français, d'après l'app.
 
 Cas du bilan : 11, 45. S’inscrit, démarre un essai et l’annule 30 minutes après. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-**À relire :** Le défaut F5 reste pour l’essai annulé (seul le rappel échappe aux 72 h) : la bienvenue partie le matin le retient trois jours.
+**À relire :** Depuis le 08/12 (fondateur), l’essai annulé échappe aux 72 h : il part le jour même, même après la bienvenue du matin.
 
-Résultat : Bienvenue, envoyé ; Essai annulé, envoyé (retenu avant : trop tôt).
+Résultat : Bienvenue, envoyé ; Essai annulé, envoyé.
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr)
 - J0 9 h : Bienvenue préparé
@@ -474,8 +474,7 @@ Résultat : Bienvenue, envoyé ; Essai annulé, envoyé (retenu avant : trop tô
 - J0 9 h 10 : essai démarré (App Store, 7 jours)
 - J0 9 h 40 : annule son essai
 - J0 10 h : Essai annulé préparé
-- J0 10 h : Essai annulé retenu : trop tôt
-- J3 9 h : Essai annulé envoyé
+- J0 10 h : Essai annulé envoyé
 
 #### Bienvenue : envoyé
 
@@ -493,7 +492,7 @@ Langue de la personne : français, d'après l'app.
 >
 > Harold
 
-#### Essai annulé : envoyé (retenu avant : trop tôt)
+#### Essai annulé : envoyé
 
 Langue de la personne : français, d'après l'app.
 
@@ -510,21 +509,18 @@ Langue de la personne : français, d'après l'app.
 
 ### Essai annulé dans l’heure, puis repris
 
-Cas du bilan : 11, 14. Annule son essai 30 minutes après l’avoir démarré, le reprend le soir, puis paie à la fin de l’essai. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+Cas du bilan : 11, 14. Annule son essai 30 minutes après l’avoir démarré, le reprend 10 minutes plus tard, avant la passe suivante, puis paie à la fin de l’essai. (Depuis le 08/12, l’essai annulé part à la passe qui suit l’annulation : une reprise plus tardive arrive après l’e-mail.) J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
 **À relire :** Corrigé le 25/11 : la carte avait montré qu’après une reprise le rappel n’était jamais préparé (la personne était prélevée sans rappel). Seule compte maintenant la dernière annulation, si aucune reprise ne la suit.
 
-Résultat : Bienvenue, envoyé ; Essai annulé, bloqué : a repris son essai ou payé ; Rappel de fin d’essai, envoyé.
+Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annulé, rien de préparé.
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr)
 - J0 9 h : Bienvenue préparé
 - J0 9 h : Bienvenue envoyé
 - J0 9 h 10 : essai démarré (App Store, 7 jours)
 - J0 9 h 40 : annule son essai
-- J0 10 h : Essai annulé préparé
-- J0 10 h : Essai annulé retenu : trop tôt
-- J0 21 h : reprend (annulation retirée)
-- J0 22 h : Essai annulé bloqué à l’envoi : a repris son essai ou payé
+- J0 9 h 50 : reprend (annulation retirée)
 - J5 9 h : Rappel de fin d’essai préparé
 - J5 9 h : Rappel de fin d’essai envoyé
 - J7 9 h 10 : fin de l’essai : premier paiement
@@ -543,21 +539,6 @@ Langue de la personne : français, d'après l'app.
 >
 > Si ça bloque, répondez à cet e-mail : je vous aide.
 >
-> Harold
-
-#### Essai annulé : bloqué : a repris son essai ou payé
-
-Langue de la personne : français, d'après l'app.
-
-> **Objet :** Easy Way
->
-> Bonjour,
->
-> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
->
-> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
->
-> Bonne journée,
 > Harold
 
 #### Rappel de fin d’essai : envoyé
@@ -1201,7 +1182,7 @@ Langue de la personne : français, d'après l'app.
 
 Cas du bilan : 2, 5, 45. S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annulé, envoyé (retenu avant : trop tôt).
+Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annulé, envoyé.
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr)
 - J0 9 h : Bienvenue préparé
@@ -1211,8 +1192,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annul�
 - J5 9 h : Rappel de fin d’essai envoyé
 - J6 11 h : annule son essai
 - J6 12 h : Essai annulé préparé
-- J6 12 h : Essai annulé retenu : trop tôt
-- J8 9 h : Essai annulé envoyé
+- J6 12 h : Essai annulé envoyé
 
 #### Bienvenue : envoyé
 
@@ -1244,7 +1224,7 @@ Langue de la personne : français, d'après l'app.
 >
 > Harold
 
-#### Essai annulé : envoyé (retenu avant : trop tôt)
+#### Essai annulé : envoyé
 
 Langue de la personne : français, d'après l'app.
 

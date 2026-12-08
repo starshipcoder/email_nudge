@@ -183,8 +183,9 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
         if (raison) return bloquer(action, raison, true);
       }
       // « Ton bug est corrigé » répond à sa demande, et le rappel de fin d'essai a un moment qui ne se repousse pas
-      // (bilan du 25/11) : l'écart de 72 h ne les retient pas.
-      if (!['bug_corrige', 'essai_j2'].includes(action.type) && fiche.dernier_envoi_le && t.getTime() - new Date(fiche.dernier_envoi_le).getTime() < ECART_HEURES * 3600 * 1000) {
+      // (bilan du 25/11) : l'écart de 72 h ne les retient pas. L'essai annulé non plus (fondateur, 08/12 : « si la
+      // personne annule, il faut lui envoyer un message rapidement »).
+      if (!['bug_corrige', 'essai_j2', 'essai_annule'].includes(action.type) && fiche.dernier_envoi_le && t.getTime() - new Date(fiche.dernier_envoi_le).getTime() < ECART_HEURES * 3600 * 1000) {
         return { statut: 'bloquee', raison: 'trop tôt' };
       }
       const depuis = debutJourParis(t);

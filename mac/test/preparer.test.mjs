@@ -95,7 +95,7 @@ test('l’annulation d’essai : la suite de sa réponse, sinon une ligne pour t
   const actions = (await db.lister('crm_actions')).filter((a) => a.type === 'essai_annule');
   assert.equal(actions.length, 2);
   const a = actions.find((x) => x.user_id === 'ana@exemple.fr');
-  assert.match(a.sujet, /essai/);
+  assert.equal(a.sujet, 'Easy Way'); // le sujet de l'essai annulé validé le 08/12
   // Sa réponse « il manquait des fonctions » donne sa suite (fondateur, 26/11) ; son usage n'est pas cité.
   assert.equal(a.corps, "Bonjour,\n\nVous avez annulé votre essai d'Easy Way, et vous avez dit pourquoi dans l'app, merci.\n\nQuelle fonction vous a le plus manqué ?\n\nPrénom");
   assert.equal(a.a_verifier, undefined);
@@ -103,11 +103,11 @@ test('l’annulation d’essai : la suite de sa réponse, sinon une ligne pour t
   assert.equal(new Date(a.echeance).getTime(), h(-24) + 7 * 24 * 3600000);
   const b = actions.find((x) => x.user_id === 'bob@exemple.com');
   assert.match(b.corps, /^Hello,/);
-  assert.equal(b.sujet, 'Your Easy Way trial');
-  assert.match(b.corps, /What were you hoping the app would do for you\?/);
-  assert.equal(b.traduction_fr.sujet, 'Votre essai Easy Way');
-  assert.ok(b.corps.split(/\s+/).length <= 40);
-  assert.equal((b.corps.match(/\?/g) ?? []).length, 1);
+  assert.equal(b.sujet, 'Easy Way');
+  assert.match(b.corps, /I'm Harold, the creator of Easy Way\./);
+  assert.equal(b.traduction_fr.sujet, 'Easy Way');
+  assert.ok(b.corps.split(/\s+/).length <= 50);
+  assert.equal((b.corps.match(/\?/g) ?? []).length, 0); // aucune question (fondateur, 08/12)
 });
 
 test('audit du 22/11 : pas de résiliation pour un remboursement ; une personne qui revient puis repart n’a pas de second e-mail ; un usage inconnu ne bloque plus le rappel', async () => {

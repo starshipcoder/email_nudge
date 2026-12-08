@@ -7,6 +7,7 @@ const MAINTENANT = new Date('2026-12-02T10:00:00Z');
 const jours = (n) => new Date(MAINTENANT.getTime() + n * 86400000).toISOString();
 const REGLAGES = { envois_coupes: false, a_blanc: false, expediteur: 'Prénom d’Easy Way <bonjour@exemple.fr>', repondre_a: 'moi@exemple.fr', adresse_test: 'test@exemple.fr' };
 const ESSAI = { subscriber: { subscriptions: { p: { period_type: 'trial', expires_date: jours(2), unsubscribe_detected_at: null } } } };
+const ESSAI_ANNULE = { subscriber: { subscriptions: { p: { period_type: 'trial', expires_date: jours(5), unsubscribe_detected_at: jours(-1) } } } };
 const PAYANT_ANNULE = { subscriber: { subscriptions: { p: { period_type: 'normal', expires_date: jours(10), unsubscribe_detected_at: jours(-1) } } } };
 
 function monter({ reglages = REGLAGES, user = {}, action = {}, fiche = null, abonne = ESSAI, resend } = {}) {
@@ -97,6 +98,12 @@ test('pas plus d’un e-mail en 72 h à la même personne', async () => {
   await db.ecrire('crm_actions', 'resiliation__a', { type: 'resiliation', user_id: 'ana@exemple.fr', statut: 'prete', sujet: 's', corps: 'c', echeance: jours(3) });
   assert.deepEqual(await porte.envoyerAction('resiliation__a'), { statut: 'bloquee', raison: 'trop tôt' });
   assert.equal(envoyes.length, 0);
+});
+
+test('un essai annulé part vite, même si un autre e-mail est parti il y a moins de 72 h (fondateur, 08/12)', async () => {
+  const { db, porte } = monter({ fiche: { dernier_envoi_le: jours(-1) }, abonne: ESSAI_ANNULE });
+  await db.ecrire('crm_actions', 'essai_annule__a', { type: 'essai_annule', user_id: 'ana@exemple.fr', statut: 'prete', sujet: 's', corps: 'c', echeance: jours(3) });
+  assert.notEqual((await porte.envoyerAction('essai_annule__a')).raison, 'trop tôt');
 });
 
 test('plafond du jour', async () => {
