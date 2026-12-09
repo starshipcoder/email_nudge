@@ -2,7 +2,7 @@
 // - L'e-mail des premiers clients, à J2, une seule fois, seulement à qui n'a encore ajouté aucun client (preparer.mjs).
 // - Un groupe sans e-mail : une personne sur deux, tirée au hasard et de façon stable, ne reçoit ni la bienvenue ni cet
 //   e-mail, une fois la mesure commencée ; Iris garde qui est dans quel groupe (`crm_groupes`).
-// - La mesure : la part des nouveaux qui ajoutent au moins un client dans les 3 jours après l'inscription, groupe e-mail
+// - La mesure : la part des nouveaux qui ajoutent au moins un client dans les 7 jours après l'inscription (fondateur, 08/12, Q-EW-72 : l'e-mail J2 part à J3 au plus tôt), groupe e-mail
 //   face au groupe sans e-mail ; seuil +10 points ; lecture après 6 semaines d'envoi (`crm_mesures/premiers_clients`).
 // Rien ne part d'ici. Aucune adresse dans ce qui est écrit : la clé de la fiche et l'identifiant RevenueCat.
 import { createHash } from 'node:crypto';
@@ -22,7 +22,7 @@ export const ECHEANCE_J2 = 4 * JOUR;
 // Le rappel de fin d'essai peut partir dès 60 h avant la fin (preparer.mjs, FENETRE_J2) et ne retient pas l'écart de
 // 72 h (envoi.mjs) : l'e-mail des premiers clients doit donc partir au moins 60 + 72 h avant la fin de l'essai.
 export const AVANT_FIN_ESSAI = (60 + 72) * H;
-export const MESURE = { jours: 3, seuil_points: 10, semaines: 6 };
+export const MESURE = { jours: 7, seuil_points: 10, semaines: 6 };
 
 // Le tirage : stable (la même clé donne toujours le même groupe), une chance sur deux, indépendant de tout le reste.
 export function groupeDe(cle) {
@@ -67,7 +67,7 @@ export function aDejaDesClients(u, clientsEntre, maintenant) {
 
 const part = (g) => (g.n ? Math.round((g.ajoutes / g.n) * 1000) / 10 : null);
 
-// La mesure, à partir des groupes gardés. Seuls comptent les inscrits depuis le début de la mesure dont les 3 jours sont
+// La mesure, à partir des groupes gardés. Seuls comptent les inscrits depuis le début de la mesure dont les 7 jours sont
 // passés et lus dans la base ; ceux qu'on ne sait pas lire sont comptés à part.
 export function mesurer({ groupes, reglages, clientsEntre, maintenant = new Date(), finBaseMs = null }) {
   const debut = reglages?.experience_premiers_clients_debut ? new Date(reglages.experience_premiers_clients_debut) : null;
@@ -80,7 +80,7 @@ export function mesurer({ groupes, reglages, clientsEntre, maintenant = new Date
     if (g.experience !== EXPERIENCE || !sortie[g.groupe] || !dansLExperience(reglages, g.inscrit_le)) continue;
     const t0 = new Date(g.inscrit_le).getTime();
     const t1 = t0 + MESURE.jours * JOUR;
-    // Les 3 jours ne sont pas passés, ou pas encore dans la base (elle s'arrête à la veille) : en cours.
+    // Les 7 jours ne sont pas passés, ou pas encore dans la base (elle s'arrête à la veille) : en cours.
     if (t1 > maintenant.getTime() || (finBaseMs !== null && t1 > finBaseMs)) { sortie.en_cours += 1; continue; }
     const ajoute = clientsEntre?.(g.rc, t0, t1) ?? null;
     if (ajoute === null) { sortie.illisibles += 1; continue; }

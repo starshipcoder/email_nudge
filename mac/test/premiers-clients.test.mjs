@@ -215,7 +215,8 @@ test('un modèle changé refait aussi l’e-mail des premiers clients déjà pr�
   } finally { MODELES.premiers_clients.fr = avant; }
 });
 
-test('la mesure : part des nouveaux avec un client en 3 jours, e-mail face à sans e-mail, seuil +10 points, lecture à 6 semaines', () => {
+test('la mesure : part des nouveaux avec un client en 7 jours (Q-EW-72), e-mail face à sans e-mail, seuil +10 points, lecture à 6 semaines', () => {
+  assert.equal(MESURE.jours, 7, 'mesure à 7 jours : l’e-mail J2 part à J3 au plus tôt (fondateur, 08/12)');
   const debut = new Date('2026-10-01T00:00:00Z');
   const reglages = { experience_premiers_clients_debut: debut.toISOString() };
   const g = (i, groupe, jours) => ({ id: `k${i}`, experience: 'premiers_clients', groupe, rc: `rc${i}`, inscrit_le: new Date(debut.getTime() + jours * 24 * H) });
@@ -224,7 +225,7 @@ test('la mesure : part des nouveaux avec un client en 3 jours, e-mail face à sa
     g(5, 'sans_email', 1), g(6, 'sans_email', 2), g(7, 'sans_email', 3), g(8, 'sans_email', 4),
     g(9, 'email', -2), // inscrit avant le début : pas compté
     g(10, 'email', 5), // illisible
-    g(11, 'sans_email', 40), // ses 3 jours ne sont pas passés
+    g(11, 'sans_email', 40), // ses 7 jours ne sont pas passés
   ];
   const ajoutes = new Set(['rc1', 'rc2', 'rc3', 'rc5']);
   const clientsEntre = (rc, depuis, jusqua) => {

@@ -317,13 +317,13 @@ function carteMesurePremiersClients(m) {
   const groupe = (g) => (g?.n ? `${g.ajoutes} sur ${g.n} (${String(g.part).replace('.', ',')} %)` : 'personne encore');
   const ecart = m?.ecart_points === null || m?.ecart_points === undefined ? '—' : `${m.ecart_points > 0 ? '+' : ''}${String(m.ecart_points).replace('.', ',')} points`;
   return `<div class="carte"><h2>Mesure : les premiers clients</h2>
-    <p>Objectif : que les nouveaux ajoutent leurs premiers clients. On compare la part des nouveaux qui ajoutent au moins un client dans les ${m?.jours ?? 3} jours après l’inscription : le groupe e-mail (bienvenue, puis l’e-mail des premiers clients) face au groupe sans e-mail (une personne sur deux, tirée au hasard, qui ne reçoit ni l’un ni l’autre).</p>
+    <p>Objectif : que les nouveaux ajoutent leurs premiers clients. On compare la part des nouveaux qui ajoutent au moins un client dans les ${m?.jours ?? 7} jours après l’inscription : le groupe e-mail (bienvenue, puis l’e-mail des premiers clients) face au groupe sans e-mail (une personne sur deux, tirée au hasard, qui ne reçoit ni l’un ni l’autre).</p>
     <dl class="grille"><dt>Seuil</dt><dd>+${m?.seuil_points ?? 10} points pour le groupe e-mail</dd>
       <dt>Début</dt><dd>${m?.debut ? date(m.debut) : 'pas commencée : elle commence quand tu rends l’e-mail des premiers clients aux utilisateurs'}</dd>
       <dt>Lecture</dt><dd>${m?.lecture_le ? `le ${date(m.lecture_le)}, après ${m.semaines} semaines d’envoi` : `après ${m?.semaines ?? 6} semaines d’envoi`}</dd>
       <dt>Groupe e-mail</dt><dd>${groupe(m?.email)}</dd><dt>Groupe sans e-mail</dt><dd>${groupe(m?.sans_email)}</dd>
       <dt>Écart</dt><dd>${ecart}${m?.verdict ? ` · ${echapper(m.verdict)}` : ''}</dd></dl>
-    ${m?.en_cours || m?.illisibles ? `<p class="doux">${m.en_cours ?? 0} dans leurs 3 jours, ${m.illisibles ?? 0} illisible(s) dans Mixpanel, pas comptés.</p>` : ''}</div>`;
+    ${m?.en_cours || m?.illisibles ? `<p class="doux">${m.en_cours ?? 0} dans leurs ${m.jours ?? 7} jours, ${m.illisibles ?? 0} illisible(s) dans Mixpanel, pas comptés.</p>` : ''}</div>`;
 }
 
 async function reglages() {
