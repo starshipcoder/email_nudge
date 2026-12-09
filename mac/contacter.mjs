@@ -2,7 +2,7 @@
 // questions tirées de l'usage, montrées sur la fiche (plus d'e-mail aux gros utilisateurs depuis le 09/12, fondateur :
 // une campagne ciblée fait ce travail). Rien ne part d'ici : la passe crée des actions « prêtes », envoyées par la porte
 // d'envoi (envoi.mjs). Aucune coordonnée dans les textes ni dans les questions : des comptes d'événements.
-import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
+import { adressesArretees, cleAdresse, cleUtilisateur, RAISON_ONBOARDING_FINI } from './envoi.mjs';
 import { langueDePersonne } from './langues.mjs';
 import { ancienUtilisateur, resumer } from './dossier.mjs';
 
@@ -185,5 +185,25 @@ export async function preparerContacts({ db, dossierPour, maintenant = new Date(
       echeance: new Date(t + ECHEANCE_ONBOARDING), cree_le: maintenant }, 'onboarding');
   }
 
+  // BUG-EW-14 : une relance prête ou reportée expire, avec sa raison, si la personne a fini l'onboarding depuis
+  // (fiche Firebase, ou Mixpanel l'a vu finir). La porte relit aussi la fiche juste avant l'envoi.
+  const parCle = new Map(users.map((u) => [cleUtilisateur(u.id), u]));
+  for (const a of await db.lister('crm_actions')) {
+    if (a.type !== 'onboarding' || !['prete', 'reportee'].includes(a.statut) || !a.user_id) continue;
+    const u = parCle.get(cleUtilisateur(a.user_id));
+    if (!u) continue;
+    if (!raisonSansRelanceOnboarding(u) && !raisonSansRelanceOnboarding(u, dossierSur(u))) continue;
+    try {
+      await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison: RAISON_ONBOARDING_FINI, maj_le: maintenant });
+      sortie.expirees = (sortie.expirees ?? 0) + 1;
+    } catch { erreurs += 1; }
+  }
+
   return { ...sortie, ...(erreurs ? { erreurs } : {}) };
+}
+
+// Pourquoi une relance d'onboarding n'a plus lieu d'être : la fiche Firebase ou Mixpanel dit l'onboarding fini.
+export function raisonSansRelanceOnboarding(u, dossier = null) {
+  if (u?.onboarding_complete === true || dossier?.parcours?.onboarding?.fini) return RAISON_ONBOARDING_FINI;
+  return null;
 }

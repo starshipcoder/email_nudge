@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
-import { cleUtilisateur, porteEnvoi } from '../envoi.mjs';
-import { estGros, onboardingsAbandonnes, preparerContacts, questionsDe, texteOnboarding } from '../contacter.mjs';
+import { cleUtilisateur, porteEnvoi, RAISON_ONBOARDING_FINI } from '../envoi.mjs';
+import { estGros, onboardingsAbandonnes, preparerContacts, questionsDe, raisonSansRelanceOnboarding, texteOnboarding } from '../contacter.mjs';
 import { LANGUES } from '../langues.mjs';
 
 const T = new Date('2026-12-02T10:00:00Z');
@@ -124,6 +124,49 @@ test('la relance d’onboarding part au clic par la porte, et pas à qui s’est
   const b = await porte.envoyerAction(`onboarding__${cleUtilisateur('b@exemple.fr')}`);
   assert.deepEqual(b, { statut: 'bloquee', raison: 'déjà abonné' });
   assert.equal(envoyes.length, 1);
+});
+
+test('BUG-EW-14 : onboarding fini après la préparation, la porte bloque l’envoi et la relance expire avec sa raison', async () => {
+  const db = baseEnMemoire({ crm_reglages: [REGLAGES], users: [inscrit('a@exemple.fr'), inscrit('b@exemple.fr')] });
+  assert.equal((await preparerContacts({ db, dossierPour: () => null, maintenant: T })).onboarding, 2);
+  const ida = `onboarding__${cleUtilisateur('a@exemple.fr')}`;
+  const idb = `onboarding__${cleUtilisateur('b@exemple.fr')}`;
+  // a finit l'onboarding dans l'app entre la préparation et le clic.
+  await db.ecrire('users', 'a@exemple.fr', { onboarding_complete: true });
+  const envoyes = [];
+  let relus = 0;
+  const porte = porteEnvoi({ db, maintenant: () => new Date(T.getTime() + 3 * H),
+    lireRevenueCat: async () => { relus += 1; return { subscriber: { subscriptions: {} } }; },
+    envoyerResend: async (m) => { envoyes.push(m); return { id: 'r' }; } });
+  assert.deepEqual(await porte.envoyerAction(ida), { statut: 'bloquee', raison: RAISON_ONBOARDING_FINI });
+  assert.equal(envoyes.length, 0, 'rien ne part');
+  assert.equal(db.donnees.crm_actions.get(ida).statut, 'expiree');
+  assert.equal(db.donnees.crm_actions.get(ida).raison, RAISON_ONBOARDING_FINI);
+  assert.equal(db.donnees.crm_envois.get(ida), undefined, 'aucun verrou d’envoi');
+  assert.equal(db.donnees.crm_fiches.get(cleUtilisateur('a@exemple.fr'))?.dernier_envoi_le, undefined, 'l’écart de 72 h ne compte pas');
+  assert.equal(relus, 0, 'bloquée avant même de relire RevenueCat');
+  // b, lui, n'a pas fini : sa relance part.
+  assert.deepEqual(await porte.envoyerAction(idb), { statut: 'envoye' });
+});
+
+test('BUG-EW-14 : la passe fait expirer une relance prête dont l’onboarding est fini (fiche ou Mixpanel), pas les autres', async () => {
+  const db = baseEnMemoire({ crm_reglages: [REGLAGES], users: [inscrit('a@exemple.fr'), inscrit('b@exemple.fr'), inscrit('c@exemple.fr'), inscrit('d@exemple.fr')] });
+  await preparerContacts({ db, dossierPour: () => null, maintenant: T });
+  const id = (x) => `onboarding__${cleUtilisateur(x)}`;
+  await db.ecrire('users', 'a@exemple.fr', { onboarding_complete: true });
+  await db.ecrire('crm_actions', id('d@exemple.fr'), { statut: 'envoyee' });
+  await db.ecrire('users', 'd@exemple.fr', { onboarding_complete: true });
+  // c : la fiche dit toujours « pas fini », mais Mixpanel l'a vu finir depuis.
+  const dossierPour = (rc) => (rc === 'rc-c@exemple.fr' ? dossier({ rc }) : null);
+  const r = await preparerContacts({ db, dossierPour, maintenant: new Date(T.getTime() + H) });
+  assert.equal(r.expirees, 2);
+  for (const x of ['a@exemple.fr', 'c@exemple.fr']) {
+    assert.equal(db.donnees.crm_actions.get(id(x)).statut, 'expiree', x);
+    assert.equal(db.donnees.crm_actions.get(id(x)).raison, RAISON_ONBOARDING_FINI, x);
+  }
+  assert.equal(db.donnees.crm_actions.get(id('b@exemple.fr')).statut, 'prete', 'pas fini : gardée');
+  assert.equal(db.donnees.crm_actions.get(id('d@exemple.fr')).statut, 'envoyee', 'une relance déjà envoyée ne change pas');
+  assert.equal(raisonSansRelanceOnboarding({ onboarding_complete: false }, null), null);
 });
 
 test('envois coupés ou à blanc : la relance ne part pas', async () => {

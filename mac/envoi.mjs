@@ -10,6 +10,8 @@ import { promisify } from 'node:util';
 const run = promisify(execFile);
 export const PLAFOND_JOUR = 90; // Resend gratuit : 100 par jour
 export const ECART_HEURES = 72;
+// La raison gardée sur une relance d'onboarding devenue inutile (BUG-EW-14), par la porte comme par la passe.
+export const RAISON_ONBOARDING_FINI = 'onboarding fini entre-temps';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const cleUtilisateur = (userId) => createHash('sha256').update(String(userId)).digest('hex').slice(0, 24);
@@ -175,6 +177,12 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       if (action.echeance && t > new Date(action.echeance)) {
         await db.ecrire('crm_actions', action.id, { statut: 'expiree', maj_le: t });
         return { statut: 'bloquee', raison: 'trop tard' };
+      }
+      // BUG-EW-14 (fondateur, 07/12) : la relance d'onboarding dit « sans aller jusqu'au bout ». La fiche Firebase est
+      // relue ci-dessus, juste avant l'envoi : si la personne a fini l'onboarding depuis, le texte serait faux, elle expire.
+      if (action.type === 'onboarding' && user.onboarding_complete === true) {
+        await db.ecrire('crm_actions', action.id, { statut: 'expiree', raison: RAISON_ONBOARDING_FINI, maj_le: t });
+        return { statut: 'bloquee', raison: RAISON_ONBOARDING_FINI };
       }
       const campagneCiblee = ['campagne', 'campagne_relance'].includes(action.type) && ['payants', 'essais'].includes(action.filtre);
       if (['essai_j2', 'resiliation', 'essai_annule', 'onboarding'].includes(action.type) || campagneCiblee) {
