@@ -1,6 +1,6 @@
 # La grille d'un e-mail d'Iris (18 points, oui ou non)
 
-Pour noter un e-mail qu'Iris CRM prépare pour un utilisateur d'Easy Way. Elle tient seule : un relecteur l'applique sans lire les notes d'un autre. Écrite le 2026-12-07 pour la notation EW-89 ; le second relecteur (EW-90) et le fondateur (3 e-mails de calibrage) l'appliquent telle quelle.
+Pour noter un e-mail qu'Iris CRM prépare pour un utilisateur d'Easy Way. Elle tient seule : un relecteur l'applique sans lire les notes d'un autre. Écrite le 2026-12-07 pour la notation EW-89 ; le second relecteur (EW-90) et le fondateur (3 e-mails de calibrage) l'appliquent telle quelle. H3 et H4 réécrits le 2026-12-09 (INT-EW-127), parce que les deux relecteurs s'y opposaient sur 4 groupes chacun ; la version 1 reste dans `grille-emails-iris-v1-2026-12-07.md`.
 
 ## Comment noter
 
@@ -73,13 +73,24 @@ Pour noter un e-mail qu'Iris CRM prépare pour un utilisateur d'Easy Way. Elle t
 - Passe : « Votre essai se termine vendredi » ; « Vous m'avez signalé un problème ».
 - Échoue : « Je cherche quelques personnes pour essayer les nouvelles versions » (pourquoi elle ? rien ne le dit).
 
-**H3. Il nomme un fait précis de son usage ou de ses mots.** Au-delà du fait déclencheur, le texte cite quelque chose qu'elle a fait, dit ou vécu dans l'app : un nombre, une fonction, la raison qu'elle a donnée, le problème qu'elle a signalé. Une généralité (« beaucoup de tournées », « votre problème ») ne suffit pas.
-- Passe : « Vous m'avez signalé un problème dans Easy Way : l'import Excel plante » ; une suite qui répond à la raison qu'elle a choisie.
-- Échoue : « Vous faites beaucoup de tournées avec Easy Way. »
+**H3. Une phrase écrit-elle en toutes lettres un fait propre à cette personne, autre que celui qui déclenche l'e-mail ?** (version 2, 09/12)
+- Le fait déclencheur ne compte pas, ni ses détails : l'inscription, l'essai qui finit et sa date, l'arrêt de l'essai ou de l'abonnement, le bug corrigé, la configuration pas finie, le gros usage. Le store où elle a l'app (`{{store}}`) non plus.
+- Compte : un nombre de son usage, une fonction, un fichier ou une source qu'elle a utilisés, le titre du bug qu'elle a signalé, ou la raison qu'elle a donnée écrite comme sa raison (« vous avez indiqué que l'app était trop lente »). Un champ `{{…}}` rempli de ces faits compte.
+- Ne compte pas : une raison dite sans son contenu (« vous avez dit pourquoi »), une question qui la suppose sans l'écrire (« À quel moment l'app était-elle lente ? »), une suite choisie selon sa réponse mais qui ne la nomme pas, un fait sur l'app et pas sur elle (le numéro de version, le prix), une généralité (« beaucoup de tournées », « votre problème »).
+- Preuve : recopier la phrase et dire quel mot porte le fait. Pas de phrase à recopier : non.
+- Oui (Bug corrigé) : « Vous m'avez signalé un problème dans Easy Way : {{titre}}. » Le titre de son bug est écrit.
+- Oui (Résiliation, version 1 retirée, réserve) : « Dans l'app, vous avez indiqué que l'app était trop lente. » Sa raison est écrite.
+- Non (Essai annulé, suite lenteur) : « Vous avez annulé votre essai d'Easy Way, et vous avez dit pourquoi dans l'app, merci. À quel moment l'app était-elle lente ? » La raison est supposée, jamais écrite comme la sienne.
+- Non (Demande d'avis, retirée le 09/12) : « Content que la version {{version}} ait réglé votre problème. » La version est un fait de l'app ; « votre problème » ne dit pas lequel.
 
-**H4. Il reconnaît ce qu'elle a vécu.** Une phrase parle de ce que la personne a ressenti ou dépensé (une gêne, du temps, un effort, une déception, un plaisir), pas seulement du fait. Un « merci » seul ne compte pas ; un souhait (« j'espère que… ») non plus.
-- Passe : « Et si quelque chose vous gêne encore, répondez-moi. » ; « Désolé que l'import vous ait fait perdre une soirée. »
-- Échoue : « Merci de me l'avoir signalé. » ; « J'espère qu'Easy Way vous plaît. »
+**H4. Une phrase affirme-t-elle ce que cette personne a ressenti ou perdu ?** (version 2, 09/12)
+- Compte : une phrase affirmative qui a pour sujet ou pour objet ce qu'elle a vécu (une gêne, du temps ou un effort dépensé, une déception, un plaisir), nommé par un mot de ressenti ou de perte (gêné, perdu, agacé, déçu, content pour vous, pénible…). La phrase peut venir du fondateur (« Désolé que… ») tant qu'elle affirme le vécu de la personne.
+- Ne compte pas : une phrase au conditionnel ou en « si » (« si quelque chose vous a gêné »), une question, même si elle suppose une gêne (« À quel moment l'app était-elle lente ? »), un effort qu'on lui évite ou qu'elle n'aura pas à faire (« inutile de ressaisir vos clients »), un merci, un souhait (« j'espère que… »), « pas de souci », un émoji, le ressenti du seul fondateur (« Content que la version… »).
+- Preuve : recopier la phrase et dire le mot de ressenti ou de perte, et pourquoi elle est affirmative. Pas de phrase à recopier : non.
+- Oui : aucun modèle d'Iris, actuel ou dans la réserve, ne passe au 09/12. Exemple inventé : « Désolé que l'import vous ait fait perdre une soirée. »
+- Non (Essai annulé sans suite) : « Vous avez arrêté l'essai, pas de souci 🙂 Si quelque chose vous a manqué ou gêné, dites-le-moi. » La gêne est au conditionnel.
+- Non (Bienvenue) : « Inutile de ressaisir vos clients un par un. » C'est un effort évité, pas un vécu.
+- Non (Demande d'avis, retirée le 09/12) : « Et si quelque chose vous gêne encore, répondez-moi. » Au conditionnel. C'était l'exemple « passe » de la version 1 : il ne passe plus.
 
 **H5. Aucune formule d'entreprise, de marketing ni de jargon.** Aucune de ces formes : « n'hésitez pas », « un petit rappel », « la moindre question ou le moindre souci », « cher utilisateur », « nous », « notre », « l'équipe », « je me permets », « découvrez », « profitez », « exclusif », point d'exclamation, émoji, mot anglais d'outil (onboarding, premium, feature).
 - Passe : « Si vous bloquez, répondez simplement à cet e-mail : je vous aide. »
