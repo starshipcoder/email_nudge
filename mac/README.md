@@ -11,6 +11,8 @@ La page de suivi des utilisateurs d'Easy Way, servie sur le Mac seulement (`http
 - « Aujourd'hui » ne lit que les actions prêtes ou reportées et les messages reçus, par une requête Firestore filtrée (`firestore.mjs`, `chercher`), jamais tout l'historique (BUG-EW-16). `node mac/mesurer-aujourdhui.mjs` compare les deux lectures sur la vraie base, en nombres seulement.
 - L'index des identifiants (`iris-index-ids.json`) se construit dans un fil à part (`index-ids-travail.mjs`), jamais dans celui du serveur, qui se figeait plus de 3 minutes après chaque relevé de nuit : la page lit l'index prêt, ou en attendant le dernier gardé ; la passe et les filtres de campagne (`usageDe`), qui choisissent des destinataires, attendent l'index à jour. « Aujourd'hui » lit ses actions et ses réponses en même temps (BUG-EW-19 ; `dossier.mjs`, `construireIndex` et `indexDisponible` ; tests : `mac/test/index-ids.test.mjs`).
 
+**Les textes ne s'effacent pas (fondateur, 09/12).** Rien de créatif ne s'efface : un modèle d'e-mail remplacé ou retiré (`modeles.mjs`, `brouillons.mjs`, `contacter.mjs`, le texte de campagne de `web/app.js`) va dans la réserve, hephaistos `research/reserve/emails/`, un fichier par variante (provenance, état, pourquoi, objet et corps par langue, champs `{{…}}`, jamais un e-mail rendu pour une personne) et sa ligne dans son `README.md`, dans le même travail. Un travail de texte produit plusieurs variantes, toutes rangées là. Avant d'écrire un e-mail, lire la réserve.
+
 Spec : hephaistos, `notes/spec-crm-2026-11-21.md`. Au premier lancement, les envois sont coupés et le mode à blanc est mis.
 
 ## Garde-fous
