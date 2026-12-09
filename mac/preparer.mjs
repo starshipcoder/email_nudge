@@ -3,7 +3,7 @@
 import { adressesArretees, cleAdresse, cleUtilisateur, rattraperArrets } from './envoi.mjs';
 import { jourFin, rendre, rendreAvecTraduction } from './modeles.mjs';
 import { aUtiliseEssai, ancienUtilisateur, departApresPremierDebit, resumer } from './dossier.mjs';
-import { estLivreur, suiteEssai, texteDepart, texteEssaiAnnule } from './brouillons.mjs';
+import { estLivreur, suiteDepart, suiteEssai, texteDepart, texteEssaiAnnule } from './brouillons.mjs';
 import { langueDePersonne } from './langues.mjs';
 import { AGE_J2, AVANT_FIN_ESSAI, ECHEANCE_J2, EXPERIENCE, aDejaDesClients, dansLExperience, groupeDe } from './premiers-clients.mjs';
 
@@ -237,7 +237,8 @@ export function actionDe(c, { tournees, signature, maintenant, dossierPour = nul
   if (sansEnvoi) return { id, type: 'resiliation', user_id: c.user.id, statut: 'sans_envoi', raison: ESSAI_OUBLIE, echeance, cree_le: maintenant };
   // La suite de sa réponse au questionnaire, sinon une ligne (fondateur, 26/11) : le texte ne cite ni son usage ni ce
   // qu'on voit de notre côté. Le résumé de son dossier reste joint, pour le fondateur.
-  const suite = suiteEssai(dossier, c.fait.store);
+  // Jamais d.offre (EW-105) : suiteDepart remplace la suite Boxy par la version gratuite.
+  const suite = suiteDepart(dossier, c.fait.store);
   const { sujet, corps, traduction_fr } = texteDepart(suite, langue, signature);
   // Une seule résiliation par personne (Q-EW-63) : preparer ne la crée pas si la personne en a déjà une.
   return { id, type: 'resiliation', user_id: c.user.id, statut: 'prete', sujet, corps, langue, ...source, store: c.fait.store ?? null,

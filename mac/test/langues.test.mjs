@@ -173,7 +173,9 @@ test('résiliation : la suite de sa réponse, sinon une ligne, dans les six lang
   assert.equal(fr(null), "Bonjour,\n\nVous avez arrêté votre abonnement à Easy Way. Qu'est-ce qui vous a fait arrêter ?\n\nHarold");
   assert.equal(fr(d('other')), fr(null));
   assert.equal(fr(d('missingFeatures')), "Bonjour,\n\nVous avez arrêté votre abonnement à Easy Way, et vous avez dit pourquoi dans l'app, merci.\n\nQuelle fonction vous a le plus manqué ?\n\nHarold");
-  assert.match(fr(d('tooExpensive', 'livreur'), { store: 'APP_STORE' }), /Boxy/);
+  // EW-105 (fondateur, 09/12) : aucune offre à qui résilie, même un livreur de l'App Store : la version gratuite.
+  assert.doesNotMatch(fr(d('tooExpensive', 'livreur'), { store: 'APP_STORE' }), /Boxy/);
+  assert.match(fr(d('tooExpensive', 'livreur'), { store: 'APP_STORE' }), /La version gratuite reste à vous/);
   assert.match(fr(d('tooExpensive')), /La version gratuite reste à vous/);
   for (const x of [fr(d('tooBuggy')), fr(null)]) assert.doesNotMatch(x, /tournées avec l'app|adresses|plusieurs jours|de mon côté|décide/);
   for (const l of LANGUES) {

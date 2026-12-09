@@ -251,11 +251,19 @@ export const DEPART = {
   pt: { sujet: 'A sua assinatura do Easy Way', ligne: 'Cancelou a sua assinatura do Easy Way. O que o fez parar?',
     merci: 'Cancelou a sua assinatura do Easy Way e disse-me porquê na app, obrigado.' },
 };
+// Un seul e-mail, sans offre, à chaque abonné payé qui résilie (fondateur, 09/12, EW-105) : la suite Boxy, une autre
+// app moins chère, devient la ligne de la version gratuite, comme pour tout autre « trop cher ». L'essai annulé la garde.
+const sansOffre = (suite) => (suite === 'boxy' ? 'gratuit' : suite);
+export function suiteDepart(d, store) {
+  return sansOffre(suiteEssai(d, store));
+}
 export function brouillonDepart(d, langue, signature, { store = null } = {}) {
-  return texteDepart(suiteEssai(d, store), langue, signature);
+  return texteDepart(suiteDepart(d, store), langue, signature);
 }
 // Le texte depuis la suite déjà choisie (EW-95) : l'action garde sa suite, la passe refait le texte depuis le modèle actuel.
-export function texteDepart(suite, langue, signature) {
+// Une action préparée avant EW-105 peut garder la suite `boxy` : son texte est refait sans l'offre.
+export function texteDepart(suiteGardee, langue, signature) {
+  const suite = sansOffre(suiteGardee);
   const rendre = (lg) => {
     const D = DEPART[lg] ?? DEPART.en; const bonjour = (T[lg] ?? T.en).bonjour;
     const milieu = suite ? [D.merci, (ESSAI_REPONSE[lg] ?? ESSAI_REPONSE.en)[suite]] : [D.ligne];

@@ -39,6 +39,7 @@ Abonnement payant arrêté
 ├─ arrêté par nous ............................................ Résiliation (une ligne), écart : voulu aucun
 ├─ a repris, ou a déjà reçu un e-mail de départ ............... aucun
 ├─ essai oublié (1er débit, < 48 h, sans usage) ............... aucun
+├─ trop cher, livreur sur iPhone .............................. Résiliation : la version gratuite, sans offre
 ├─ a répondu au questionnaire de l’app ........................ Résiliation (mêmes réponses que l’essai annulé)
 └─ sinon ...................................................... Résiliation (une ligne)
 Bug signalé, puis corrigé dans une version .................... Bug corrigé
@@ -229,6 +230,20 @@ Exemple : scénario « Essai annulé : autre raison ».
 > Bonne journée,
 > Harold
 
+### Résiliation : la version gratuite, sans offre
+
+Exemple : scénario « Résiliation, trop cher, livreur sur iPhone ».
+
+> **Objet :** Votre abonnement Easy Way
+>
+> Bonjour,
+>
+> Vous avez arrêté votre abonnement à Easy Way, et vous avez dit pourquoi dans l'app, merci.
+>
+> La version gratuite reste à vous, jusqu'à 16 arrêts par tournée.
+>
+> Harold
+
 ### Résiliation (mêmes réponses que l’essai annulé)
 
 Exemple : scénario « Résiliation, avec une réponse au questionnaire ».
@@ -301,7 +316,7 @@ Exemple : scénario « Onboarding abandonné ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-55 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
+56 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
 
 ### Le tableau
 
@@ -328,6 +343,7 @@ Exemple : scénario « Onboarding abandonné ».
 | Essai annulé, puis payé deux jours après | Annule son essai le 2e jour, puis achète l’abonnement mensuel le 4e jour. | Essai annulé (fr) | préparé J2, envoyé J2 |
 | Résiliation, sans dossier lisible | Payant mensuel qui arrête son abonnement ; personne introuvable dans la base Mixpanel. | Résiliation, modèle (fr) | préparé J2, envoyé J2 |
 | Résiliation, avec une réponse au questionnaire | Payant qui répond « il manque des fonctions » dans l’app et arrête son abonnement ; 9 tournées. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
+| Résiliation, trop cher, livreur sur iPhone | Payant livreur sur l’App Store qui répond « trop cher » dans l’app et arrête son abonnement. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
 | Résiliation, un problème vu, sans réponse | Payant qui arrête sans répondre ; ses imports de fichier ont échoué 3 fois, aucune tournée. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
 | Résiliation, jamais parti en tournée | Payant qui arrête sans répondre ; il a regardé la carte mais n’a jamais démarré de tournée. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
 | Résiliation, base Mixpanel en retard | Payant qui arrête ; la base Mixpanel du Mac a plus d’un jour et demi de retard. | Résiliation, depuis le dossier (fr) | préparé J2, envoyé J2 |
@@ -793,6 +809,33 @@ Langue de la personne : français, d'après l'app.
 > Vous avez arrêté votre abonnement à Easy Way, et vous avez dit pourquoi dans l'app, merci.
 >
 > Quelle fonction vous a le plus manqué ?
+>
+> Harold
+
+### Résiliation, trop cher, livreur sur iPhone
+
+Cas du bilan : 24. Payant livreur sur l’App Store qui répond « trop cher » dans l’app et arrête son abonnement. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Résiliation, envoyé.
+
+- J-60 11 h : inscription avec une adresse (langue de l’app : fr)
+- J-20 10 h : achète l’offre mensuelle
+- J0 11 h : répond au questionnaire de l’app : trop cher
+- J0 11 h 05 : arrête son abonnement
+- J2 9 h : Résiliation, depuis le dossier préparé
+- J2 9 h : Résiliation, depuis le dossier envoyé
+
+#### Résiliation, depuis le dossier : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Votre abonnement Easy Way
+>
+> Bonjour,
+>
+> Vous avez arrêté votre abonnement à Easy Way, et vous avez dit pourquoi dans l'app, merci.
+>
+> La version gratuite reste à vous, jusqu'à 16 arrêts par tournée.
 >
 > Harold
 

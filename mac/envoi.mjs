@@ -90,6 +90,9 @@ export function lireAbonne(abonne, maintenant) {
   };
 }
 
+// L'offre interdite dans l'e-mail de résiliation (EW-105) : l'app Boxy ou un lien vers un store, dans le sujet ou le corps.
+export const offreDansDepart = (a) => a?.type === 'resiliation' && /\bboxy\b|apps\.apple\.com|play\.google\.com/i.test(`${a.sujet ?? ''}\n${a.corps ?? ''}`);
+
 // Le garde-fou propre à chaque type d'envoi, d'après l'abonnement relu juste avant.
 export function gardeFouType(type, ab, maintenant, filtre = null) {
   if (type === 'essai_j2') {
@@ -148,6 +151,9 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       if (action.a_retraduire) return { statut: 'bloquee', raison: 'traduction à refaire' };
       // Un point à vérifier (titre à traduire, usage inconnu) : le fondateur le lève en corrigeant le texte ou par « C'est vérifié ».
       if (action.a_verifier) return { statut: 'bloquee', raison: `à vérifier : ${action.a_verifier}` };
+      // Un seul e-mail, sans offre, à qui résilie (fondateur, 09/12, EW-105) : un texte qui la porte encore (modifié à la
+      // main, ou préparé avant) attend d'être corrigé ; l'action reste prête.
+      if (offreDansDepart(action)) return { statut: 'bloquee', raison: 'offre dans l’e-mail de départ' };
       // Le verrou d'envoi. Après une erreur de Resend, ou un envoi coupé en route depuis plus de 10 minutes (moins de
       // 23 h : la clé d'idempotence de Resend dure 24 h, un second essai ne fait pas de double), on peut réessayer.
       const verrou = await db.lire('crm_envois', actionId);
