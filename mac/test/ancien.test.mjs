@@ -72,6 +72,20 @@ test('pas de bienvenue à un ancien utilisateur qui recrée un compte', async ()
   assert.deepEqual((await db.lister('crm_actions')).map((a) => a.user_id), ['nouveau@exemple.fr']);
 });
 
+// 09/12 : la bienvenue préparée avant que le relevé de nuit relie le compte à son historique expire à la passe suivante.
+test('une bienvenue déjà prête expire quand la personne se révèle ancienne', async () => {
+  const users = [{ id: 'ancien@exemple.fr', locale: 'fr', created_at: avant(10), revenuecat_id: 'rcAncien' }];
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  // Première passe : pas encore relié (pas de dossier) ; la bienvenue se prépare.
+  assert.equal((await preparer({ db, faits: [], tournees: () => 0, maintenant: T, dossierPour: () => null })).creees, 1);
+  // Passe suivante : le relevé l'a relié à un usage depuis janvier.
+  const r = await preparer({ db, faits: [], tournees: () => 0, maintenant: new Date(T.getTime() + H), dossierPour: (rc) => dossier(rc, '2026-01-05') });
+  assert.equal(r.expirees, 1);
+  const [a] = await db.lister('crm_actions');
+  assert.equal(a.statut, 'expiree');
+  assert.match(a.raison, /ancien/);
+});
+
 test('pas de relance d’onboarding à un ancien utilisateur qui recrée un compte', async () => {
   const inscrit = (id) => ({ id, revenuecat_id: `rc-${id}`, locale: 'fr', created_at: avant(48), onboarding_complete: false });
   const db = baseEnMemoire({ crm_reglages: [REGLAGES], users: [inscrit('ancien@exemple.fr'), inscrit('nouveau@exemple.fr')] });

@@ -268,10 +268,17 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       expirees += 1;
       continue;
     }
-    // Une bienvenue déjà prête expire si la personne a été contactée ou est partie depuis (BUG-EW-18).
+    // Une bienvenue déjà prête expire si la personne a été contactée ou est partie depuis (BUG-EW-18), ou si le relevé
+    // de nuit l'a reliée depuis à un historique ancien (09/12 : préparée à 23 h 41, reliée à 0 h 53).
     if (a.type === 'bienvenue' && a.user_id) {
       const cle = cleUtilisateur(a.user_id);
-      const raison = raisonSansBienvenue(parCle.get(cle) ?? { id: a.user_id }, { fiche: fiches.get(cle) ?? {}, actions });
+      const u = parCle.get(cle) ?? { id: a.user_id };
+      let raison = raisonSansBienvenue(u, { fiche: fiches.get(cle) ?? {}, actions });
+      if (!raison && u.revenuecat_id) {
+        let dossier = null;
+        try { dossier = dossierPour?.(u.revenuecat_id, u) ?? null; } catch { dossier = null; }
+        if (ancienUtilisateur(dossier, u)) raison = 'ancien utilisateur';
+      }
       if (raison) {
         await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison: `pas de bienvenue : ${raison}`, maj_le: maintenant });
         expirees += 1;
