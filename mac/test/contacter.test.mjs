@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
 import { cleUtilisateur, porteEnvoi } from '../envoi.mjs';
-import { estGros, onboardingsAbandonnes, preparerContacts, questionsDe, texteGros, texteOnboarding } from '../contacter.mjs';
+import { estGros, onboardingsAbandonnes, preparerContacts, questionsDe, texteOnboarding } from '../contacter.mjs';
 import { LANGUES } from '../langues.mjs';
 
 const T = new Date('2026-12-02T10:00:00Z');
@@ -63,22 +63,8 @@ test('une question ne s’invente pas : sans prospection, sans import, sans erre
   assert.equal(questionsDe(dossier({ lie: false }), 'fr').length, 0);
 });
 
-// Fondateur, 26/11 : une seule question ouverte, la même pour tous ; les questions tirées de l'usage restent sur l'action,
-// pour la relance du fondateur, et ne sont plus dans l'e-mail (brique interroger-un-utilisateur).
-test('l’e-mail au gros utilisateur : une seule question ouverte, dans sa langue', () => {
-  const t = texteGros(questionsDe(dossier(), 'fr'), 'fr', SIGNATURE);
-  assert.equal(t.sujet, 'Comment ça se passe avec Easy Way ?');
-  assert.equal(t.corps, `Bonjour,\n\nVous faites beaucoup de tournées avec Easy Way. Comment ça se passe, de votre côté ?\n\n${SIGNATURE}`);
-  assert.equal(t.traduction_fr, undefined);
-  const de = texteGros(questionsDe(dossier(), 'de'), 'de', SIGNATURE);
-  assert.match(de.corps, /^Hallo,/);
-  assert.equal(de.traduction_fr.corps, t.corps);
-  for (const lg of LANGUES) {
-    const x = texteGros([], lg, SIGNATURE);
-    assert.equal((x.corps.match(/[?？]/g) ?? []).length, 1, lg);
-    assert.ok(x.corps.endsWith(SIGNATURE), lg);
-    assert.ok(texteOnboarding(lg, SIGNATURE).corps.endsWith(SIGNATURE), lg);
-  }
+test('la relance d’onboarding finit par la signature, dans chaque langue', () => {
+  for (const lg of LANGUES) assert.ok(texteOnboarding(lg, SIGNATURE).corps.endsWith(SIGNATURE), lg);
 });
 
 const inscrit = (id, plus = {}) => ({ id, revenuecat_id: `rc-${id}`, locale: 'fr', created_at: avant(48), onboarding_complete: false, ...plus });
@@ -117,35 +103,9 @@ test('la passe crée la relance d’onboarding une seule fois, et rien pour qui 
   assert.equal((await preparerContacts({ db, dossierPour, maintenant: new Date(T.getTime() + 48 * H) })).onboarding, 0);
 });
 
-test('un gros utilisateur reçoit une action « contacter » avec son résumé et ses questions, une seule fois', async () => {
-  const db = baseEnMemoire({
-    crm_reglages: [REGLAGES],
-    users: [
-      { id: 'gros@exemple.fr', revenuecat_id: 'rcG', locale: 'fr', onboarding_complete: true, routes_created: 25, last_action_at: avant(20), is_test_user: true },
-      { id: 'petit@exemple.fr', revenuecat_id: 'rcP', locale: 'fr', onboarding_complete: true, routes_created: 2, last_action_at: avant(20) },
-      { id: 'ancien@exemple.fr', revenuecat_id: 'rcV', locale: 'fr', onboarding_complete: true, routes_created: 40, last_action_at: avant(24 * 40) },
-    ],
-  });
-  const lus = [];
-  const dossierPour = (rc) => { lus.push(rc); return dossier({ rc }); };
-  const r = await preparerContacts({ db, dossierPour, maintenant: T });
-  assert.equal(r.gros, 1);
-  // Le dossier, coûteux, ne se lit que pour qui passe le premier tri.
-  assert.deepEqual(lus, ['rcG']);
-  const a = db.donnees.crm_actions.get(`gros__${cleUtilisateur('gros@exemple.fr')}`);
-  assert.equal(a.type, 'gros');
-  assert.equal(a.statut, 'prete');
-  assert.ok(a.questions.length >= 3);
-  assert.ok(a.resume.faits.length > 0);
-  // Les questions de l'usage restent sur l'action pour la relance, hors de l'e-mail (fondateur, 26/11).
-  assert.ok(a.questions.every((q) => !a.corps.includes(q.texte)));
-  assert.equal((await preparerContacts({ db, dossierPour, maintenant: T })).gros, 0);
-  assert.deepEqual(lus, ['rcG'], 'déjà contacté : le dossier n’est pas relu');
-});
-
 test('sans signature, rien n’est préparé', async () => {
   const db = baseEnMemoire({ crm_reglages: [{ id: 'general' }], users: [inscrit('a@exemple.fr')] });
-  assert.deepEqual(await preparerContacts({ db, dossierPour: () => null, maintenant: T }), { onboarding: 0, gros: 0, raison: 'signature à régler' });
+  assert.deepEqual(await preparerContacts({ db, dossierPour: () => null, maintenant: T }), { onboarding: 0, raison: 'signature à régler' });
 });
 
 test('la relance d’onboarding part au clic par la porte, et pas à qui s’est abonné entre-temps', async () => {

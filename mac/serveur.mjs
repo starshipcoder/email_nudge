@@ -17,12 +17,10 @@ import { dansLaFenetre, envoisAuto, heureParis } from './auto.mjs';
 import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
 import { direSource, langueDePersonne } from './langues.mjs';
 import { ligneGestesDHier, veilleur, veilleurGestes } from './notif.mjs';
-import { preparerAvis } from './avis.mjs';
 import { estGros, preparerContacts, questionsDe } from './contacter.mjs';
 import { remettreAJour } from './rerendre.mjs';
 import { relireLivraisons, resendLecture } from './livraison.mjs';
 import { envoyerNtfy } from './notif.mjs';
-import { personneDe } from './dossier.mjs';
 import { cleUtilisateur } from './envoi.mjs';
 import { apercuBienvenue } from './modeles.mjs';
 import { carte as carteDesEmails } from './carte.mjs';
@@ -359,19 +357,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           if (r.auto.coupe) await envoyerNtfy({ titre: 'Iris CRM : envoi automatique coupé', texte: r.auto.coupe, priorite: 'high', tags: 'rotating_light' }).catch(() => {});
         }
       } catch (e) { r.auto = `erreur : ${e.message}`; problemes.push(`envoi automatique : ${e.message}`); }
-      // La demande d'avis (EW-56) : revenue dans l'app depuis le « bug corrigé », d'après la base Mixpanel du Mac.
-      try {
-        const sources = await ouvrirSources();
-        try {
-          const revenuDepuis = async (rc, ms) => {
-            if (!sources.mixpanel) return null;
-            const p = personneDe(sources, rc);
-            if (p === rc && !sources.ids?.has(rc)) return null;
-            return Boolean(sources.mixpanel.prepare(`SELECT 1 FROM propres WHERE utilisateur = ? AND a_exclure = '' AND temps > ? AND nom NOT LIKE 'rc\\_%' ESCAPE '\\' LIMIT 1`).get(p, Math.floor(ms / 1000)));
-          };
-          r.avis = (await preparerAvis({ db, revenuDepuis })).creees;
-        } finally { fermerSources(sources); }
-      } catch (e) { r.avis = `erreur : ${e.message}`; problemes.push(`demande d'avis : ${e.message}`); }
       try {
         const b = await bg.preparer(); r.bugs = b.creees;
         if (b.erreurs) problemes.push(`${b.erreurs} bug(s) corrigé(s) non créé(s)`);

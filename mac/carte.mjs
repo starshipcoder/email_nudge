@@ -1,7 +1,7 @@
 // La carte des e-mails d'Iris : quelle situation mène à quel e-mail, ou à aucun, et ce que reçoit une même personne au
 // fil des jours. Chaque scénario est une suite datée, décrite une seule fois ; un petit constructeur en tire à la fois les
 // faits que lit `candidats` et l'état RevenueCat de chaque instant. Le scénario passe par le vrai code : `preparer`,
-// `preparerContacts`, `preparerAvis`, `bugs().preparer`, puis `porteEnvoi().envoyerAction`, sur une base en mémoire, avec
+// `preparerContacts`, `bugs().preparer`, puis `porteEnvoi().envoyerAction`, sur une base en mémoire, avec
 // un faux RevenueCat et un faux Resend. Aucune donnée réelle : adresses @exemple.fr, dossiers fictifs, signature « Harold ».
 // Usage : node mac/carte.mjs (Markdown) ou node mac/carte.mjs --json (pour la page).
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,6 @@ import { baseEnMemoire } from './suivi.mjs';
 import { cleUtilisateur, lireAbonne, porteEnvoi } from './envoi.mjs';
 import { faitsDesFiches, preparer } from './preparer.mjs';
 import { preparerContacts } from './contacter.mjs';
-import { preparerAvis, texteAvis } from './avis.mjs';
 import { bugs } from './bugs.mjs';
 import { ZONES, RAISONS, questionnaireDeFiche } from './dossier.mjs';
 import { LANGUES, NOMS_LANGUES, direSource } from './langues.mjs';
@@ -39,7 +38,7 @@ export const HORS_CARTE = [
 ];
 
 export const NOMS = { essai_j2: 'Rappel de fin d’essai', resiliation: 'Résiliation', essai_annule: 'Essai annulé', bienvenue: 'Bienvenue',
-  onboarding: 'Onboarding abandonné', gros: 'Gros utilisateur', bug_corrige: 'Bug corrigé', demande_avis: 'Demande d’avis' };
+  onboarding: 'Onboarding abandonné', bug_corrige: 'Bug corrigé' };
 const STORES_RC = { ios: 'APP_STORE', android: 'PLAY_STORE' };
 const NOMS_STORES = { ios: 'App Store', android: 'Google Play' };
 const PERIODES = { mensuel: 30 * JOUR, annuel: 365 * JOUR };
@@ -181,8 +180,8 @@ export const SCENARIOS = [
       { j: 3, h: '07:00', fait: 'en_vente', plateforme: 'ios', version: '7.6.9' },
       { j: 4, fait: 'essai' }, { j: 5, fait: 'annule' }, { j: 12, fait: 'ouvre_app' }],
     attendu: { bienvenue: 'rien de préparé', onboarding: 'envoyé à l’adresse de test', bug_corrige: 'envoyé à l’adresse de test',
-      demande_avis: 'rien de préparé', essai_annule: 'rien de préparé' },
-    rien: { bienvenue: 'compte de test', demande_avis: 'le bug corrigé n’est parti qu’à l’adresse de test', essai_annule: 'compte de test' } },
+      essai_annule: 'rien de préparé' },
+    rien: { bienvenue: 'compte de test', essai_annule: 'compte de test' } },
   { id: 'rebond', titre: 'Adresse en rebond', cas: [40],
     condition: 'S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé.',
     etapes: [{ j: 0, h: '08:00', fait: 'inscription' }, { j: 0, fait: 'essai' }, { j: 0, h: '12:00', fait: 'rebond' },
@@ -238,18 +237,12 @@ export const SCENARIOS = [
     attendu: { bienvenue: 'rien de préparé', onboarding: 'rien de préparé' },
     rien: { bienvenue: 'ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)',
       onboarding: 'ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)' } },
-  { id: 'gros-utilisateur', titre: 'Gros utilisateur', cas: [32],
-    condition: '34 tournées, 13 jours actifs sur les 4 dernières semaines, un import Excel raté, deux optimisations ratées.',
-    dossier: { tournees: 34, semaines: [2, 3, 3, 4, 3, 2, 4, 3, 3, 4, 3, 3], jours_actifs: 37, arrets_max: 22, optimisations_ratees: 2,
-      imports: [{ source: 'Excel', reussis: 0, contacts: 0, localises: 0, echecs: 1, annules: 0 }] },
-    etapes: [{ j: -90, fait: 'inscription', tournees: 34 }, { j: -100, fait: 'achat', offre: 'annuel' }, { j: 0, fait: 'ouvre_app' }],
-    attendu: { gros: 'envoyé' } },
-  { id: 'bug-corrige-puis-avis', titre: 'Bug corrigé, puis demande d’avis', cas: [33, 35],
-    condition: 'Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail.',
+  { id: 'bug-corrige', titre: 'Bug corrigé', cas: [33, 35],
+    condition: 'Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort.',
     etapes: [{ j: -30, fait: 'inscription' }, { j: 0, h: '10:00', fait: 'bug_signale', texte: 'La carte reste vide après un import' },
       { j: 1, h: '10:00', fait: 'bug_note', titre: 'la carte restait vide après un import', version: '7.6.9' },
       { j: 3, h: '07:00', fait: 'en_vente', plateforme: 'ios', version: '7.6.9' }, { j: 12, fait: 'ouvre_app' }],
-    attendu: { bug_corrige: 'envoyé', demande_avis: 'envoyé' } },
+    attendu: { bug_corrige: 'envoyé' } },
   { id: 'bug-sans-inscrit', titre: 'Bug signalé sans être inscrit', cas: [34],
     condition: 'Signale un bug avec une adresse de contact, sans être inscrit ; le bug est corrigé.',
     etapes: [{ j: 0, h: '10:00', fait: 'bug_signale', texte: 'Les adresses ne se placent pas' },
@@ -325,12 +318,10 @@ export const ARBRE = [
     { si: 'essai oublié (1er débit, < 48 h, sans usage)', donne: null, sorte: 'resiliation', scenarios: ['premier-debit-sans-usage'] },
     { si: 'a répondu au questionnaire de l’app', donne: 'Résiliation (mêmes réponses que l’essai annulé)', sorte: 'resiliation', modele: 'DEPART', contient: 'vous avez dit pourquoi', scenarios: ['resiliation-avec-reponse'] },
     { si: 'sinon', donne: 'Résiliation (une ligne)', sorte: 'resiliation', modele: 'DEPART', contient: 'fait arrêter', scenarios: ['resiliation-sans-dossier', 'premier-debit-avec-usage'] }] },
-  { si: 'Bug signalé, puis corrigé dans une version', donne: 'Bug corrigé', sorte: 'bug_corrige', modele: 'bug_corrige', scenarios: ['bug-corrige-puis-avis'], enfants: [
-    { si: 'revenu dans l’app ensuite', donne: 'Demande d’avis', sorte: 'demande_avis', modele: 'demande_avis', scenarios: ['bug-corrige-puis-avis'] }] },
-  { si: 'Contacts (onboarding, gros utilisateurs)', enfants: [
+  { si: 'Bug signalé, puis corrigé dans une version', donne: 'Bug corrigé', sorte: 'bug_corrige', modele: 'bug_corrige', scenarios: ['bug-corrige'] },
+  { si: 'Contacts (onboarding)', enfants: [
     { si: 'ancien utilisateur, nouveau compte', donne: null, sorte: 'onboarding', scenarios: ['ancien-nouveau-compte'] },
-    { si: 'onboarding pas fini, ni essai ni abonnement', donne: 'Onboarding abandonné', sorte: 'onboarding', modele: 'onboarding', scenarios: ['onboarding-abandonne'] },
-    { si: '12 jours actifs en 4 semaines, 10 tournées', donne: 'Gros utilisateur', sorte: 'gros', modele: 'gros', scenarios: ['gros-utilisateur'] }] },
+    { si: 'onboarding pas fini, ni essai ni abonnement', donne: 'Onboarding abandonné', sorte: 'onboarding', modele: 'onboarding', scenarios: ['onboarding-abandonne'] }] },
 ];
 // La ligne « Pour tous » : ce qui ne donne aucun e-mail, quelle que soit la branche, puis l'écart de 72 h.
 export const POUR_TOUS = {
@@ -533,7 +524,6 @@ export async function derouler(sc, { langue = null } = {}) {
   const porte = porteEnvoi({ db, envoyerResend: resend.envoyer, lireRevenueCat, maintenant: () => new Date(t) });
   const bg = bugs(db, { maintenant: () => new Date(t), lireRetours: async () => etape().retours, lireVersions: async () => etape().versions,
     paysPour: async () => dossierPour(rc)?.pays ?? null });
-  const revenuDepuis = async (r, ms) => (r === rc ? etape().ouvertures.some((o) => o > ms && o <= t) : null);
 
   const chronologie = [];
   const suivi = new Map(); // action → { prepare, evenements: [], retenus: [] }
@@ -581,7 +571,6 @@ export async function derouler(sc, { langue = null } = {}) {
     const parFiche = await faitsDesFiches(await db.lister('users'), lireRevenueCat, new Date(t));
     const r = await preparer({ db, faits: [...visibles, ...parFiche], tournees, maintenant: new Date(t), dossierPour });
     await preparerContacts({ db, dossierPour, maintenant: new Date(t) });
-    await preparerAvis({ db, revenuDepuis, maintenant: new Date(t) });
     await bg.preparer();
     for (const s of r.sans_inscrit ?? []) {
       if (prevenus.has(s.id)) continue;
@@ -637,14 +626,10 @@ async function syncBase(db, sc, e, t, cle) {
   if (Object.keys(e.fiche).length) await db.ecrire('crm_fiches', cle, { user_id: adresseDe(sc), ...e.fiche });
 }
 
-// Le même e-mail dans une autre langue : celui du déroulé dans cette langue. Une demande d'avis n'y existe que si le bug
-// corrigé est parti, ce qu'un point à vérifier empêche hors du français : elle est alors rendue par `texteAvis` seul.
-function dansLaLangue(a, lg, actions, bugsVus) {
+// Le même e-mail dans une autre langue : celui du déroulé dans cette langue.
+function dansLaLangue(a, lg, actions) {
   const x = actions.get(a.id);
-  if (x) return { sujet: x.sujet, corps: x.corps };
-  if (a.type !== 'demande_avis') return null;
-  const b = bugsVus.find((y) => y.id === a.bug) ?? {};
-  return texteAvis({ langue: lg, version: b.version_corrigee, plateforme: b.plateforme ?? null, signature: SIGNATURE });
+  return x ? { sujet: x.sujet, corps: x.corps } : null;
 }
 
 const resultatDe = (a, s) => {
@@ -668,7 +653,7 @@ export async function carte() {
       langue: a.langue, langue_source: direSource({ langue: a.langue, source: a.langue_source, pays: a.pays }),
       ...(a.a_verifier ? { a_verifier: a.a_verifier } : {}),
       texte: { sujet: a.sujet, corps: a.corps }, texte_fr: a.traduction_fr ? { sujet: a.traduction_fr.sujet, corps: a.traduction_fr.corps } : { sujet: a.sujet, corps: a.corps },
-      langues: Object.fromEntries(LANGUES.map((lg) => [lg, dansLaLangue(a, lg, parLangue[lg], base.bugs)])),
+      langues: Object.fromEntries(LANGUES.map((lg) => [lg, dansLaLangue(a, lg, parLangue[lg])])),
     }));
     const resultats = {};
     for (const m of emails) resultats[m.type] = resultats[m.type] ? `${resultats[m.type]} ; ${m.resultat}` : m.resultat;

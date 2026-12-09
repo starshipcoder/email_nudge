@@ -7,7 +7,6 @@ import { baseEnMemoire, suivi } from '../suivi.mjs';
 import { cleAdresse, cleUtilisateur, normaliserAdresse, porteEnvoi, rattraperArrets } from '../envoi.mjs';
 import { campagnes } from '../campagnes.mjs';
 import { bugs } from '../bugs.mjs';
-import { preparerAvis } from '../avis.mjs';
 import { preparer } from '../preparer.mjs';
 import { preparerContacts } from '../contacter.mjs';
 import { relireLivraisons } from '../livraison.mjs';
@@ -124,7 +123,7 @@ test('onboarding abandonné : rien pour une adresse arrêtée sans fiche désins
   assert.deepEqual((await db.lister('crm_actions')).map((a) => a.user_id), ['bob@exemple.fr']);
 });
 
-test('bugs corrigés et demandes d’avis : rien pour une adresse arrêtée sans fiche désinscrite', async () => {
+test('bugs corrigés : rien pour une adresse arrêtée sans fiche désinscrite', async () => {
   const { db } = monter({ users: [{ id: 'Ana@Exemple.fr', revenuecat_id: 'rcA', locale: 'fr' }, { id: 'bob@exemple.fr', revenuecat_id: 'rcB', locale: 'fr' }],
     crm_desinscrits: [{ id: cleAdresse('ana@exemple.fr'), desinscrit: true }] });
   const retour = (id, rc) => ({ issue: { id, firstSeen: '2026-11-20T08:00:00Z', metadata: { message: 'Bug' } },
@@ -133,15 +132,6 @@ test('bugs corrigés et demandes d’avis : rien pour une adresse arrêtée sans
   for (const n of ['111', '222']) await b.noter(n, { titre: 'la carte', version_corrigee: '7.6.9' });
   assert.equal((await b.preparer()).creees, 1);
   assert.deepEqual((await db.lister('crm_actions')).map((a) => a.user_id), ['bob@exemple.fr']);
-
-  // Les demandes d'avis, une semaine après un « bug corrigé » envoyé aux deux.
-  for (const [k, u] of [['a', 'Ana@Exemple.fr'], ['b', 'bob@exemple.fr']]) {
-    await db.ecrire('crm_actions', `bug_corrige__${k}__7.6.9`, { type: 'bug_corrige', user_id: u, statut: 'envoyee', langue: 'fr', bug: 'B1' });
-    await db.ecrire('crm_envois', `bug_corrige__${k}__7.6.9`, { statut: 'envoye', le: jours(-8) });
-  }
-  await db.ecrire('crm_bugs', 'B1', { version_corrigee: '7.6.9', plateforme: 'ios' });
-  assert.equal((await preparerAvis({ db, revenuDepuis: async () => true, maintenant: T })).creees, 1);
-  assert.deepEqual((await db.lister('crm_actions')).filter((a) => a.type === 'demande_avis').map((a) => a.user_id), ['bob@exemple.fr']);
 });
 
 test('une plainte arrête l’adresse elle-même : la porte la refuse aussi sous une autre casse', async () => {

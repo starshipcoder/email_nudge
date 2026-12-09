@@ -44,9 +44,7 @@ const utilise = {
   DEPART: (m) => m.type === 'resiliation' && (m.texte_fr.corps.includes(DEPART.fr.ligne) || m.texte_fr.corps.includes(DEPART.fr.merci)),
   ESSAI_COURT: (m) => m.type === 'essai_annule' && m.texte_fr.corps.includes(ESSAI_COURT.fr.corps),
   ESSAI_REPONSE: (m) => m.type === 'essai_annule' && m.texte_fr.corps.includes(ESSAI_REPONSE.fr.merci),
-  demande_avis: (m) => m.type === 'demande_avis',
   onboarding: (m) => m.type === 'onboarding',
-  gros: (m) => m.type === 'gros',
 };
 
 test('chaque feuille de l’arbre : le scénario relié donne ce résultat par le vrai code', () => {

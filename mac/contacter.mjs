@@ -1,7 +1,7 @@
-// Piste 4 du chantier « Communication avec les utilisateurs » (EW-46) : la relance d'un onboarding abandonné, et les gros
-// utilisateurs à contacter avec des questions tirées de leur usage. Rien ne part d'ici : la passe crée des actions
-// « prêtes », que le fondateur relit et envoie d'un clic par la porte d'envoi (envoi.mjs), avec tous ses garde-fous.
-// Aucune coordonnée dans les textes ni dans les questions : des comptes d'événements, sans contact ni texte tapé.
+// Piste 4 du chantier « Communication avec les utilisateurs » (EW-46) : la relance d'un onboarding abandonné, et les
+// questions tirées de l'usage, montrées sur la fiche (plus d'e-mail aux gros utilisateurs depuis le 09/12, fondateur :
+// une campagne ciblée fait ce travail). Rien ne part d'ici : la passe crée des actions « prêtes », envoyées par la porte
+// d'envoi (envoi.mjs). Aucune coordonnée dans les textes ni dans les questions : des comptes d'événements.
 import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
 import { langueDePersonne } from './langues.mjs';
 import { ancienUtilisateur, resumer } from './dossier.mjs';
@@ -14,9 +14,8 @@ const JOUR = 24 * H;
 export const ONBOARDING_FENETRE = [1 * JOUR, 14 * JOUR];
 export const ECHEANCE_ONBOARDING = 7 * JOUR;
 // Un gros utilisateur : au moins 12 jours actifs sur les 4 dernières semaines et au moins 10 tournées démarrées.
-// Le premier tri, sur la fiche Firebase (sans lire la base Mixpanel), garde qui a créé 10 tournées et agi depuis 14 jours.
-export const GROS = { jours_4_semaines: 12, tournees: 10, actif_depuis: 14 * JOUR };
-export const ECHEANCE_GROS = 14 * JOUR;
+// Il est signalé sur sa fiche, avec les questions tirées de son usage.
+export const GROS = { jours_4_semaines: 12, tournees: 10 };
 export const MAX_QUESTIONS = 5;
 
 const ts = (v) => (v ? new Date(v).getTime() : NaN);
@@ -133,25 +132,6 @@ export function questionsDe(d, langue = 'fr') {
   ajoute('regulier', { evenement: 'jours actifs sur 4 semaines', n: j }, () => [j]);
   return sortie.slice(0, MAX_QUESTIONS);
 }
-
-// L'e-mail au gros utilisateur (fondateur, 26/11) : une seule question ouverte, la même pour tous (brique
-// interroger-un-utilisateur : une question ouverte fait répondre bien plus qu'une liste, Groove 10,2 % contre 1,3 %).
-// Les questions tirées de l'usage (questionsDe) restent sur l'action, pour la relance du fondateur.
-const GROS_TEXTE = {
-  fr: ['Comment ça se passe avec Easy Way ?', 'Bonjour,\n\nVous faites beaucoup de tournées avec Easy Way. Comment ça se passe, de votre côté ?'],
-  en: ['How is it going with Easy Way?', 'Hello,\n\nYou do a lot of routes with Easy Way. How is it going on your side?'],
-  de: ['Wie läuft es mit Easy Way?', 'Hallo,\n\nSie fahren viele Touren mit Easy Way. Wie läuft es bei Ihnen?'],
-  es: ['¿Qué tal con Easy Way?', 'Hola:\n\nHace muchas rutas con Easy Way. ¿Qué tal le va?'],
-  it: ['Come va con Easy Way?', 'Buongiorno,\n\nfa molti percorsi con Easy Way. Come va, dal suo punto di vista?'],
-  pt: ['Como está a correr com o Easy Way?', 'Olá,\n\nFaz muitas rotas com o Easy Way. Como está a correr do seu lado?'],
-};
-const rendreGros = (l, signature) => ({ sujet: GROS_TEXTE[l][0], corps: `${GROS_TEXTE[l][1]}\n\n${signature}` });
-export function texteGros(_questions, langue, signature) {
-  const l = lg(langue);
-  const texte = rendreGros(l, signature);
-  return l === 'fr' ? texte : { ...texte, traduction_fr: rendreGros('fr', signature) };
-}
-
 // La relance d'onboarding : elle n'affirme que ce que dit la fiche Firebase (l'onboarding n'est pas fini).
 // Fondateur, 26/11 : sans la phrase générale ni la promesse de ne pas relancer.
 const ONBOARDING_TEXTE = {
@@ -169,11 +149,11 @@ export function texteOnboarding(langue, signature) {
   return l === 'fr' ? texte : { ...texte, traduction_fr: rendreOnboarding('fr', signature) };
 }
 
-// Une passe : la relance d'onboarding (une fois par personne, pour toujours) et l'action « contacter » des gros
-// utilisateurs (une fois par personne). Le même identifiant ne se crée jamais deux fois. dossierPour(rc, fiche) : dossierDe.
+// Une passe : la relance d'onboarding (une fois par personne, pour toujours).
+// Le même identifiant ne se crée jamais deux fois. dossierPour(rc, fiche) : dossierDe.
 export async function preparerContacts({ db, dossierPour, maintenant = new Date() }) {
   const { signature } = (await db.lire('crm_reglages', 'general')) ?? {};
-  if (!signature) return { onboarding: 0, gros: 0, raison: 'signature à régler' };
+  if (!signature) return { onboarding: 0, raison: 'signature à régler' };
   const t = maintenant.getTime();
   const users = await db.lister('users', ['revenuecat_id', 'locale', 'created_at', 'onboarding_complete', 'trial_active', 'subscription_active',
     'routes_created', 'last_action_at', 'is_test_user', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
@@ -181,7 +161,7 @@ export async function preparerContacts({ db, dossierPour, maintenant = new Date(
   const existantes = new Set((await db.lister('crm_actions')).map((a) => a.id));
   // Les adresses arrêtées (EW-64), quelle que soit la fiche ou la casse qui les porte.
   const arretees = await adressesArretees(db, fiches.values());
-  const sortie = { onboarding: 0, gros: 0, anciens: 0 };
+  const sortie = { onboarding: 0, anciens: 0 };
   let erreurs = 0;
   const creer = async (id, champs, sorte) => {
     try { await db.creer('crm_actions', id, champs); existantes.add(id); sortie[sorte] += 1; } catch (e) { if (!/existe déjà/.test(String(e?.message))) erreurs += 1; }
@@ -205,20 +185,5 @@ export async function preparerContacts({ db, dossierPour, maintenant = new Date(
       echeance: new Date(t + ECHEANCE_ONBOARDING), cree_le: maintenant }, 'onboarding');
   }
 
-  for (const u of users) {
-    if (!u.revenuecat_id || (u.routes_created ?? 0) < GROS.tournees || !(t - ts(u.last_action_at) <= GROS.actif_depuis)) continue;
-    const cle = cleUtilisateur(u.id);
-    const id = `gros__${cle}`;
-    const fiche = fiches.get(cle) ?? {};
-    if (existantes.has(id) || fiche.desinscrit || fiche.adresse_invalide || arretees.has(cleAdresse(u.id))) continue;
-    const d = dossierSur(u);
-    if (!estGros(d)) continue;
-    const l = langueDePersonne({ locale: u.locale, pays: d.pays, choix: fiche.langue ?? null });
-    const questions = questionsDe(d, l.langue);
-    if (questions.length < 3) continue;
-    await creer(id, { type: 'gros', variante: 'contacter', user_id: u.id, statut: 'prete', ...texteGros(questions, l.langue, signature), questions,
-      langue: l.langue, langue_source: l.source, ...(l.pays ? { pays: l.pays } : {}), resume: resumer(d, maintenant),
-      echeance: new Date(t + ECHEANCE_GROS), cree_le: maintenant }, 'gros');
-  }
   return { ...sortie, ...(erreurs ? { erreurs } : {}) };
 }

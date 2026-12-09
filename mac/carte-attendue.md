@@ -36,11 +36,9 @@ Abonnement payant arrêté
 ├─ a répondu au questionnaire de l’app ............ Résiliation (mêmes réponses que l’essai annulé)
 └─ sinon .......................................... Résiliation (une ligne)
 Bug signalé, puis corrigé dans une version ........ Bug corrigé
-└─ revenu dans l’app ensuite ...................... Demande d’avis
-Contacts (onboarding, gros utilisateurs)
+Contacts (onboarding)
 ├─ ancien utilisateur, nouveau compte ............. aucun
-├─ onboarding pas fini, ni essai ni abonnement .... Onboarding abandonné
-└─ 12 jours actifs en 4 semaines, 10 tournées ..... Gros utilisateur
+└─ onboarding pas fini, ni essai ni abonnement .... Onboarding abandonné
 Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → aucun
             72 h entre deux e-mails (sauf le rappel, l’essai annulé et le bug corrigé)
 ```
@@ -239,7 +237,7 @@ Exemple : scénario « Résiliation, sans dossier lisible ».
 
 ### Bug corrigé
 
-Exemple : scénario « Bug corrigé, puis demande d’avis ».
+Exemple : scénario « Bug corrigé ».
 
 > **Objet :** Le problème que vous avez signalé est corrigé
 >
@@ -248,21 +246,6 @@ Exemple : scénario « Bug corrigé, puis demande d’avis ».
 > Vous m'avez signalé un problème dans Easy Way : la carte restait vide après un import.
 >
 > C'est corrigé dans la version 7.6.9, disponible sur l’App Store : il suffit de mettre l'app à jour. Merci de me l'avoir signalé. S'il revient, répondez-moi.
->
-> Harold
-
-### Demande d’avis
-
-Exemple : scénario « Bug corrigé, puis demande d’avis ».
-
-> **Objet :** Votre avis sur Easy Way
->
-> Bonjour,
->
-> Content que la version 7.6.9 ait réglé votre problème. Si Easy Way vous aide au quotidien, un avis sur l’App Store m'aiderait beaucoup :
-> https://apps.apple.com/app/id6443783383?action=write-review
->
-> Et si quelque chose vous gêne encore, répondez-moi.
 >
 > Harold
 
@@ -275,18 +258,6 @@ Exemple : scénario « Onboarding abandonné ».
 > Bonjour,
 >
 > Vous avez commencé à configurer Easy Way sans aller jusqu'au bout. Qu'est-ce qui vous a arrêté ? Je vous aide à finir.
->
-> Harold
-
-### Gros utilisateur
-
-Exemple : scénario « Gros utilisateur ».
-
-> **Objet :** Comment ça se passe avec Easy Way ?
->
-> Bonjour,
->
-> Vous faites beaucoup de tournées avec Easy Way. Comment ça se passe, de votre côté ?
 >
 > Harold
 
@@ -309,7 +280,7 @@ Exemple : scénario « Gros utilisateur ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-51 scénarios. Cas du bilan du 25/11 couverts : 44 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 32, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 37.
+50 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
 
 ### Le tableau
 
@@ -354,7 +325,6 @@ Exemple : scénario « Gros utilisateur ».
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | Onboarding abandonné (fr) | préparé J1, envoyé J1 à l’adresse de test |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | Bug corrigé (fr) | préparé J3, envoyé J3 à l’adresse de test |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | aucun | Bienvenue : rien de préparé (compte de test) |
-| Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | aucun | Demande d’avis : rien de préparé (le bug corrigé n’est parti qu’à l’adresse de test) |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | aucun | Essai annulé : rien de préparé (compte de test) |
 | Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | aucun | Bug corrigé : préparé J3, bloqué J3 : adresse en rebond |
@@ -372,9 +342,7 @@ Exemple : scénario « Gros utilisateur ».
 | Onboarding abandonné | S’inscrit et laisse l’onboarding en plan ; ni essai ni abonnement. | Onboarding abandonné (fr) | préparé J1, retenu J1 (trop tôt), envoyé J3 |
 | Ancien utilisateur qui recrée un compte | Utilise Easy Way depuis juillet 2025 ; recrée un compte (nouvel identifiant, nouvelle fiche) sans repasser l’onboarding ; ni essai ni abonnement sur ce compte. | aucun | Bienvenue : rien de préparé (ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)) |
 | Ancien utilisateur qui recrée un compte | Utilise Easy Way depuis juillet 2025 ; recrée un compte (nouvel identifiant, nouvelle fiche) sans repasser l’onboarding ; ni essai ni abonnement sur ce compte. | aucun | Onboarding abandonné : rien de préparé (ancien utilisateur : de l’usage dans Mixpanel plus de 7 jours avant l’inscription (BUG-EW-15)) |
-| Gros utilisateur | 34 tournées, 13 jours actifs sur les 4 dernières semaines, un import Excel raté, deux optimisations ratées. | Gros utilisateur (fr) | préparé J0, envoyé J0 |
-| Bug corrigé, puis demande d’avis | Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail. | Bug corrigé (fr) | préparé J3, envoyé J3 |
-| Bug corrigé, puis demande d’avis | Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail. | Demande d’avis (fr) | préparé J12, envoyé J12 |
+| Bug corrigé | Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort. | Bug corrigé (fr) | préparé J3, envoyé J3 |
 | Bug signalé sans être inscrit | Signale un bug avec une adresse de contact, sans être inscrit ; le bug est corrigé. | aucun | Bug corrigé : rien de préparé (personne inscrite à relier au retour) |
 | Essai annulé sans adresse donnée | N’a jamais donné d’adresse ; démarre un essai et l’annule le lendemain. | aucun | Essai annulé : rien de préparé (aucune adresse : le fondateur est seulement prévenu) |
 | Bienvenue d’un livreur | S’inscrit et dit à l’onboarding qu’il est livreur (EW-91). | Bienvenue (fr) | préparé J0, envoyé J0 |
@@ -1074,7 +1042,7 @@ Langue de la personne : français, d'après l'app.
 
 Cas du bilan : 36, 38. Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-Résultat : Onboarding abandonné, envoyé à l’adresse de test ; Bug corrigé, envoyé à l’adresse de test ; Bienvenue, rien de préparé ; Demande d’avis, rien de préparé ; Essai annulé, rien de préparé.
+Résultat : Onboarding abandonné, envoyé à l’adresse de test ; Bug corrigé, envoyé à l’adresse de test ; Bienvenue, rien de préparé ; Essai annulé, rien de préparé.
 
 - J0 9 h : compte de test, inscription avec une adresse (langue de l’app : fr, onboarding pas fini)
 - J1 9 h : Onboarding abandonné préparé
@@ -1445,35 +1413,11 @@ Résultat : Bienvenue, rien de préparé ; Onboarding abandonné, rien de prépa
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr, onboarding pas fini)
 
-### Gros utilisateur
+### Bug corrigé
 
-Cas du bilan : 32. 34 tournées, 13 jours actifs sur les 4 dernières semaines, un import Excel raté, deux optimisations ratées. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+Cas du bilan : 33, 35. Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-Résultat : Gros utilisateur, envoyé.
-
-- J-100 11 h : achète l’offre annuelle
-- J-90 11 h : inscription avec une adresse (langue de l’app : fr)
-- J0 10 h : rouvre l’app
-- J0 11 h : Gros utilisateur préparé
-- J0 11 h : Gros utilisateur envoyé
-
-#### Gros utilisateur : envoyé
-
-Langue de la personne : français, d'après l'app.
-
-> **Objet :** Comment ça se passe avec Easy Way ?
->
-> Bonjour,
->
-> Vous faites beaucoup de tournées avec Easy Way. Comment ça se passe, de votre côté ?
->
-> Harold
-
-### Bug corrigé, puis demande d’avis
-
-Cas du bilan : 33, 35. Signale un bug ; le fondateur le note corrigé en 7.6.9 ; la version sort ; rouvre l’app 9 jours après l’e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
-
-Résultat : Bug corrigé, envoyé ; Demande d’avis, envoyé.
+Résultat : Bug corrigé, envoyé.
 
 - J-30 10 h : inscription avec une adresse (langue de l’app : fr)
 - J0 11 h : signale un bug (« La carte reste vide après un import »)
@@ -1482,8 +1426,6 @@ Résultat : Bug corrigé, envoyé ; Demande d’avis, envoyé.
 - J3 9 h : Bug corrigé préparé
 - J3 9 h : Bug corrigé envoyé
 - J12 10 h : rouvre l’app
-- J12 11 h : Demande d’avis préparé
-- J12 11 h : Demande d’avis envoyé
 
 #### Bug corrigé : envoyé
 
@@ -1496,21 +1438,6 @@ Langue de la personne : français, d'après l'app.
 > Vous m'avez signalé un problème dans Easy Way : la carte restait vide après un import.
 >
 > C'est corrigé dans la version 7.6.9, disponible sur l’App Store : il suffit de mettre l'app à jour. Merci de me l'avoir signalé. S'il revient, répondez-moi.
->
-> Harold
-
-#### Demande d’avis : envoyé
-
-Langue de la personne : français, par défaut (ni langue ni pays connus).
-
-> **Objet :** Votre avis sur Easy Way
->
-> Bonjour,
->
-> Content que la version 7.6.9 ait réglé votre problème. Si Easy Way vous aide au quotidien, un avis sur l’App Store m'aiderait beaucoup :
-> https://apps.apple.com/app/id6443783383?action=write-review
->
-> Et si quelque chose vous gêne encore, répondez-moi.
 >
 > Harold
 

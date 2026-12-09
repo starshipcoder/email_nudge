@@ -2,9 +2,9 @@
 // À chaque passe, les e-mails automatiques prêts partent par la porte d'envoi, qui garde toutes ses règles (envois
 // coupés, sorte en essai, désinscrits, 72 h, plafond du jour, abonnement relu chez RevenueCat). Éteint par défaut :
 // le réglage envoi_auto l'allume. Une plainte pour courrier indésirable, ou trois rebonds dans une passe, l'éteint seul.
-// Ne partent jamais seuls : une campagne et ses relances (leur texte n'est pas relu un par un), une demande d'avis, une
+// Ne partent jamais seuls : une campagne et ses relances (leur texte n'est pas relu un par un), une
 // action « à vérifier » ou à retraduire. Sans retours de livraison lisibles (Resend), rien ne part cette passe.
-export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'onboarding', 'gros'];
+export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'onboarding'];
 
 // L'heure à Paris, en nombre (toLocaleString en fr-FR rend « 08 h », que Number lit NaN).
 export function heureParis(date) {

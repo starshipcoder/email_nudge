@@ -7,9 +7,9 @@
 // ou la traduction (`a_retraduire`), une action envoyée, ignorée, expirée ou close.
 import { jourFin, rendreAvecTraduction } from './modeles.mjs';
 import { texteDepart, texteEssaiAnnule } from './brouillons.mjs';
-import { texteGros, texteOnboarding } from './contacter.mjs';
+import { texteOnboarding } from './contacter.mjs';
 
-export const SORTES_A_MODELE = ['bienvenue', 'essai_j2', 'essai_annule', 'resiliation', 'onboarding', 'gros'];
+export const SORTES_A_MODELE = ['bienvenue', 'essai_j2', 'essai_annule', 'resiliation', 'onboarding'];
 const STATUTS = ['prete', 'reportee'];
 
 // Le texte que donnerait le modèle actuel, ou null si l'action ne garde pas ses variables (créée avant EW-95).
@@ -25,7 +25,6 @@ export function texteDuModele(a, signature) {
     case 'essai_annule': return a.suite ? texteEssaiAnnule(a.suite === 'aucune' ? null : a.suite, a.langue, signature) : null;
     case 'resiliation': return a.suite ? texteDepart(a.suite === 'aucune' ? null : a.suite, a.langue, signature) : null;
     case 'onboarding': return texteOnboarding(a.langue, signature);
-    case 'gros': return texteGros(a.questions ?? [], a.langue, signature);
     default: return null;
   }
 }
