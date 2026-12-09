@@ -344,7 +344,13 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
       const cle = cleUtilisateur(a.user_id);
       const u = parCle.get(cle) ?? { id: a.user_id };
       const clients = sesClients(u);
-      const raison = raisonSansPremiersClients({ ...u, created_at: u.created_at ?? a.cree_le }, { fiche: fiches.get(cle) ?? {}, actions: actions.filter((x) => x.id !== a.id), clients: clients ?? false, maintenant });
+      let raison = raisonSansPremiersClients({ ...u, created_at: u.created_at ?? a.cree_le }, { fiche: fiches.get(cle) ?? {}, actions: actions.filter((x) => x.id !== a.id), clients: clients ?? false, maintenant });
+      // Comme la bienvenue (09/12) : le relevé de nuit a pu relier la personne à un historique ancien depuis la préparation.
+      if (!raison && u.revenuecat_id) {
+        let dossier = null;
+        try { dossier = dossierPour?.(u.revenuecat_id, u) ?? null; } catch { dossier = null; }
+        if (ancienUtilisateur(dossier, u)) raison = 'ancien utilisateur';
+      }
       if (raison && raison !== 'groupe sans e-mail') {
         await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison: `pas d'e-mail des premiers clients : ${raison}`, maj_le: maintenant });
         expirees += 1;

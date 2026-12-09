@@ -261,3 +261,16 @@ test('le lecteur des clients lit la base Mixpanel du Mac : un ajout compte, rien
   assert.equal(lire('r2', 0, T.getTime() + 3 * 24 * H), null);
   mp.close();
 });
+
+// Comme la bienvenue (09/12) : préparé avant que le relevé de nuit relie la personne à un historique ancien, il expire.
+test('préparé, il expire si la personne se révèle ancienne utilisatrice', async () => {
+  const users = [{ id: E1, revenuecat_id: 'r1', locale: 'fr', created_at: il_y_a(49) }];
+  const db = baseEnMemoire({ users, crm_reglages: [{ id: 'general', signature: SIG }] });
+  await preparer({ db, faits: [], tournees: () => 0, maintenant: T, clientsEntre: lecteur(), dossierPour: () => null });
+  assert.equal((await db.lister('crm_actions')).filter((a) => a.type === 'premiers_clients').length, 1);
+  const ancien = (rc) => ({ rc, lie: true, usage: { premier_jour: '2026-01-05' } });
+  await preparer({ db, faits: [], tournees: () => 0, maintenant: new Date(T.getTime() + H), clientsEntre: lecteur(), dossierPour: ancien });
+  const [a] = (await db.lister('crm_actions')).filter((x) => x.type === 'premiers_clients');
+  assert.equal(a.statut, 'expiree');
+  assert.match(a.raison, /ancien/);
+});
