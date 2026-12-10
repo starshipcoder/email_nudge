@@ -13,7 +13,7 @@ import { direEcart, ecartsDe } from './reperes.mjs';
 const JOUR = 86400000;
 const DOSSIER_MIXPANEL = path.join(os.homedir(), '.local/share/starshipcoder/mixpanel');
 // Ce qui n'est pas de l'usage : l'abonnement et le questionnaire lui-même.
-const PAS_USAGE = `nom NOT LIKE 'rc\\_%' ESCAPE '\\' AND nom <> 'Action-churn'`;
+export const PAS_USAGE =`nom NOT LIKE 'rc\\_%' ESCAPE '\\' AND nom <> 'Action-churn'`;
 export const ZONES = ['Carte', 'Compte et synchronisation', 'Contacts', 'Import de contacts', 'Prospection', "Recherche d'adresse",
   'Scanner', 'Tournée : optimiser', 'Tournée : préparer', 'Tournée : sur la route'];
 export const RAISONS = { tooExpensive: 'trop cher', dontNeedAnymore: "plus besoin de l'app", noNeedOfPremiumFeature: 'les fonctions payantes ne lui servent pas',

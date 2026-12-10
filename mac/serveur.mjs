@@ -140,7 +140,10 @@ export async function usageDe(rcs, maintenant = new Date(), { dossier, dictionna
     if (!sources.mixpanel) throw new Error('Base Mixpanel absente.');
     return new Map(rcs.map((rc) => {
       const d = dossierDe({ rc, sources, maintenant });
-      return [rc, { jours_4_semaines: d.usage.semaines.slice(-4).reduce((a, b) => a + b, 0), payeur: Boolean(d.abonnement.premier_paiement) && !d.abonnement.resilie_le, essai_le: d.abonnement.essai_le }];
+      // EW-104 : le dernier jour actif et les tournées lancées (commerciaux actifs) ; lisible : la personne est reliée et la
+      // base à jour, sinon la relecture d'une campagne met un point à vérifier au lieu d'expirer.
+      return [rc, { jours_4_semaines: d.usage.semaines.slice(-4).reduce((a, b) => a + b, 0), payeur: Boolean(d.abonnement.premier_paiement) && !d.abonnement.resilie_le, essai_le: d.abonnement.essai_le,
+        dernier_jour: d.usage.dernier_jour, tournees: d.usage.tournees, lisible: d.lie !== false && !d.a_jour.en_retard }];
     }));
   } finally { fermerSources(sources); }
 }
@@ -340,6 +343,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     try {
       const r = { ...(await passeDuMac(db)), relances: await camp.relances() };
       const problemes = [];
+      // EW-104 : le public des actions de campagne prêtes ou reportées est relu ; hors public, elles expirent avec leur raison.
+      try { r.public_campagnes = await camp.relire(); } catch (e) { r.public_campagnes = `erreur : ${e.message}`; problemes.push(`public des campagnes : ${e.message}`); }
       // EW-95 : un modèle changé refait le texte des e-mails déjà préparés (sauf ceux modifiés à la main), avant tout envoi
       // automatique. La passe tourne aussi au démarrage du service.
       try {

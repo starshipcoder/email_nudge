@@ -24,15 +24,47 @@ export const FILTRES_CAMPAGNE = {
   actifs_mixpanel: (l) => Boolean(l.rc),
   commerciaux_partis_essai: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc),
 };
+// EW-104 : « commerciaux actifs » vise ce que son texte suppose, quelqu'un qui tourne en ce moment. Seuils réglés ensuite
+// sur le rejeu de la vraie base (cadrage hephaistos research/etudes/cadrage-iris-email-contre-statut-2026-12-09.md).
+export const ACTIF_DEPUIS_JOURS = 7;
+export const TOURNEES_MIN = 1;
+const actifDepuis = (jour, t, n) => Boolean(jour) && t - new Date(`${jour}T12:00:00Z`).getTime() <= n * JOUR;
 // Les filtres qui demandent l'usage de Mixpanel : 2 jours actifs sur les 4 dernières semaines, ou payant et actif.
 const FILTRES_USAGE = {
-  commerciaux_actifs: (u) => Boolean(u) && (u.jours_4_semaines >= 2 || (u.payeur && u.jours_4_semaines >= 1)),
+  commerciaux_actifs: (u, t) => Boolean(u) && (u.jours_4_semaines >= 2 || (u.payeur && u.jours_4_semaines >= 1))
+    && actifDepuis(u.dernier_jour, t, ACTIF_DEPUIS_JOURS) && (u.tournees ?? 0) >= TOURNEES_MIN,
   // Tous métiers : au moins un jour actif sur 4 semaines, ou payant (la fiche Firebase sous-compte les deux).
   actifs_mixpanel: (u) => Boolean(u) && (u.jours_4_semaines >= 1 || u.payeur),
   // La seconde vague des dix conversations : un essai depuis 6 mois, pas payant, plus aucun jour actif sur 4 semaines.
   commerciaux_partis_essai: (u, t) => Boolean(u?.essai_le) && !u.payeur && u.jours_4_semaines === 0
     && t - new Date(`${u.essai_le}T12:00:00Z`).getTime() <= 183 * JOUR,
 };
+
+// EW-104 : le public d'une campagne se relit avant sa relance, avant chaque envoi et à chaque passe. Seul l'état se relit
+// (abonnement, usage récent, métier), jamais la date d'entrée : `commerciaux_recents` ne fait sortir personne par l'âge
+// de son inscription, `commerciaux_partis_essai` n'est pas relu sur l'usage (revenu dans l'app, il garde sa relance).
+// L'abonnement des campagnes `payants` et `essais` reste relu par la porte, chez RevenueCat (envoi.mjs, gardeFouType).
+const commercial = (l) => ['field_sales', 'sales_director'].includes(l.role);
+const RELECTURE_ETAT = {
+  actifs_30j: (l, t) => (FILTRES_CAMPAGNE.actifs_30j(l, t) ? null : 'ni abonné ni actif depuis 30 jours'),
+  commerciaux_recents: (l, t) => (!commercial(l) ? 'plus commercial'
+    : l.etat === 'payant' || Boolean(l.dernier_signe && t - new Date(l.dernier_signe).getTime() <= 30 * JOUR) ? null : 'ni payant ni actif depuis 30 jours'),
+  commerciaux_actifs: (l) => (commercial(l) ? null : 'plus commercial'),
+  commerciaux_partis_essai: (l) => (commercial(l) ? null : 'plus commercial'),
+};
+const RELECTURE_USAGE = {
+  commerciaux_actifs: (u, t) => {
+    if (!actifDepuis(u.dernier_jour, t, ACTIF_DEPUIS_JOURS)) return `aucun jour actif depuis ${ACTIF_DEPUIS_JOURS} jours`;
+    if ((u.tournees ?? 0) < TOURNEES_MIN) return 'aucune tournée lancée';
+    return FILTRES_USAGE.commerciaux_actifs(u, t) ? null : 'moins de 2 jours actifs sur 4 semaines';
+  },
+  actifs_mixpanel: (u, t) => (FILTRES_USAGE.actifs_mixpanel(u, t) ? null : 'aucun jour actif sur 4 semaines'),
+};
+// Usage illisible (personne non reliée, base Mixpanel en retard ou absente) : jamais d'expiration, un point à vérifier,
+// que la porte retient ; la passe le lève seule quand l'usage redevient lisible, le fondateur par « C'est vérifié ».
+export const RAISON_ILLISIBLE = 'usage illisible dans Mixpanel : le public de la campagne n’a pas pu être relu';
+export const HORS_PUBLIC = 'plus dans le public : ';
+const usageLisible = (u) => Boolean(u) && u.lisible !== false;
 
 const estTest = (nom) => /^TEST\b/.test(nom);
 const membreId = (campagneId, userId) => `${campagneId}__${cleUtilisateur(userId)}`;
@@ -103,6 +135,61 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
     }
     return lignes.map((l) => l.id).sort();
   }
+  // EW-104 : le verdict de chaque action (ou membre à relancer) : { hors: raison }, { illisible: true } ou null (dans le
+  // public). lignes : les inscrits déjà lus, sinon chacun est lu. Un usage qui ne se lit pas ne fait jamais tomber l'appel.
+  async function relirePublic(actions, lignes = null) {
+    const t = maintenant().getTime();
+    const filtres = new Map();
+    for (const a of actions) {
+      if (a.filtre || filtres.has(a.campagne_id)) continue;
+      filtres.set(a.campagne_id, (await db.lire('crm_campagnes', a.campagne_id))?.filtre ?? null);
+    }
+    const filtreDe = (a) => a.filtre ?? filtres.get(a.campagne_id) ?? null;
+    const lus = new Map();
+    for (const a of actions) {
+      if (lus.has(a.user_id)) continue;
+      const u = lignes ? null : await db.lire('users', a.user_id);
+      lus.set(a.user_id, lignes ? lignes.get(a.user_id) ?? null : u ? ligneUtilisateur(u) : null);
+    }
+    const rcs = [...new Set(actions.filter((a) => RELECTURE_USAGE[filtreDe(a)]).map((a) => lus.get(a.user_id)?.rc).filter(Boolean))];
+    let usage = null;
+    if (rcs.length && usageDe) { try { usage = await usageDe(rcs); } catch { usage = null; } }
+    const verdicts = new Map();
+    for (const a of actions) {
+      const filtre = filtreDe(a); const l = lus.get(a.user_id);
+      // Inscrit introuvable ou filtre inconnu : la porte décide, comme avant.
+      if (!l || !filtre) { verdicts.set(a, null); continue; }
+      const etat = RELECTURE_ETAT[filtre]?.(l, t) ?? null;
+      if (etat) { verdicts.set(a, { hors: etat }); continue; }
+      if (!RELECTURE_USAGE[filtre]) { verdicts.set(a, null); continue; }
+      const u = l.rc && usage ? usage.get(l.rc) : null;
+      if (!usageLisible(u)) { verdicts.set(a, { illisible: true }); continue; }
+      const raison = RELECTURE_USAGE[filtre](u, t);
+      verdicts.set(a, raison ? { hors: raison } : null);
+    }
+    return verdicts;
+  }
+  // Applique un verdict à une action prête ou reportée : expirée avec sa raison, un point à vérifier, ou ce point levé.
+  async function appliquer(a, v) {
+    const t = maintenant();
+    if (v?.hors) {
+      const raison = `${HORS_PUBLIC}${v.hors}`;
+      await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison, maj_le: t });
+      await suivreMembre(a, { statut: 'bloquee', raison });
+      return 'expiree';
+    }
+    if (v?.illisible) {
+      // Déjà un point à vérifier, ou le fondateur a déjà vérifié ce point-là : rien ne change.
+      if (a.a_verifier || a.verifie === RAISON_ILLISIBLE) return null;
+      await db.ecrire('crm_actions', a.id, { a_verifier: RAISON_ILLISIBLE, maj_le: t });
+      return 'a_verifier';
+    }
+    if (a.a_verifier === RAISON_ILLISIBLE) {
+      await db.ecrire('crm_actions', a.id, { a_verifier: null, maj_le: t });
+      return 'levee';
+    }
+    return null;
+  }
   // Après un envoi : le membre suit l'action.
   async function suivreMembre(action, r) {
     const id = membreId(action.campagne_id, action.user_id);
@@ -110,7 +197,7 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
     // Seul un vrai envoi compte : un envoi à blanc ne fait pas un membre « envoyé », donc pas de relance (audit du 22/11).
     if (r.statut === 'envoye') {
       await db.ecrire('crm_membres', id, action.type === 'campagne' ? { statut: 'envoye', envoye_le: t } : { statut: 'relance', relance_le: t });
-    } else if (r.statut === 'bloquee' && !ARRETS.has(r.raison) && !/^réglage manquant/.test(r.raison) && action.type === 'campagne') {
+    } else if (r.statut === 'bloquee' && !ARRETS.has(r.raison) && !/^(réglage manquant|à vérifier)/.test(r.raison) && action.type === 'campagne') {
       await db.ecrire('crm_membres', id, { statut: 'exclu', raison_exclusion: r.raison });
     }
   }
@@ -178,8 +265,14 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
       exigerHypothese(c);
       const pretes = (await db.lister('crm_actions')).filter((a) => a.campagne_id === id && a.type === 'campagne' && a.statut === 'prete')
         .sort((a, b) => a.id.localeCompare(b.id));
-      let envoyes = 0; let bloques = 0; let restants = 0;
+      let envoyes = 0; let bloques = 0; let restants = 0; let horsPublic = 0;
+      // EW-104 : le public est relu avant d'envoyer ; hors public, l'action expire ; usage illisible, elle attend sa vérification.
+      const verdicts = await relirePublic(pretes);
       for (const [i, a] of pretes.entries()) {
+        const v = verdicts.get(a);
+        if (v?.hors) { await appliquer(a, v); bloques += 1; horsPublic += 1; continue; }
+        if (v?.illisible && a.verifie !== RAISON_ILLISIBLE) { await appliquer(a, v); bloques += 1; continue; }
+        if (!v && a.a_verifier === RAISON_ILLISIBLE) await appliquer(a, null);
         const r = await porte.envoyerAction(a.id);
         await suivreMembre(a, r);
         if (r.statut === 'envoye') envoyes += 1;
@@ -191,11 +284,17 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
         } else bloques += 1;
       }
       await db.ecrire('crm_campagnes', id, { statut: 'en_cours', maj_le: maintenant() });
-      return { envoyes, bloques, restants };
+      return { envoyes, bloques, restants, ...(horsPublic ? { hors_public: horsPublic } : {}) };
     },
-    // Envoi d'une relance (depuis Aujourd'hui) : par la porte, puis le membre suit.
+    // Envoi d'une relance (depuis Aujourd'hui) : son public relu, par la porte, puis le membre suit. L'essai à l'adresse
+    // de test ne touche pas la personne : il ne relit rien.
     async envoyerUne(actionId, options) {
       const a = await db.lire('crm_actions', actionId);
+      if (a?.campagne_id && options?.canal !== 'test_moi' && ['prete', 'reportee'].includes(a.statut)) {
+        const v = (await relirePublic([a])).get(a);
+        if (v?.hors) { await appliquer(a, v); return { statut: 'bloquee', raison: `${HORS_PUBLIC}${v.hors}` }; }
+        await appliquer(a, v);
+      }
       const r = await porte.envoyerAction(actionId, options);
       if (a?.campagne_id && options?.canal !== 'test_moi') await suivreMembre(a, r);
       return r;
@@ -221,19 +320,45 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
       const ouvertes = (await db.lister('crm_campagnes')).filter((c) => c.statut === 'en_cours' && c.relance_apres_jours && c.rendu?.relance_corps);
       if (!ouvertes.length) return 0;
       const membres = await db.lister('crm_membres');
+      const existantes = new Set((await db.lister('crm_actions')).filter((a) => a.type === 'campagne_relance').map((a) => a.id));
       let n = 0;
       for (const c of ouvertes) {
-        for (const m of membres.filter((x) => x.campagne_id === c.id && x.statut === 'envoye' && x.envoye_le)) {
-          if (t.getTime() - new Date(m.envoye_le).getTime() < c.relance_apres_jours * JOUR) continue;
+        const dus = membres.filter((x) => x.campagne_id === c.id && x.statut === 'envoye' && x.envoye_le
+          && t.getTime() - new Date(x.envoye_le).getTime() >= c.relance_apres_jours * JOUR
+          && !existantes.has(`campagne_relance__${cleUtilisateur(x.user_id)}__${c.id}`));
+        if (!dus.length) continue;
+        // EW-104 : hors public, pas de relance ; usage illisible, elle se crée avec un point à vérifier.
+        const verdicts = await relirePublic(dus.map((m) => ({ campagne_id: c.id, user_id: m.user_id, filtre: c.filtre })));
+        for (const [m, v] of verdicts) {
+          if (v?.hors) continue;
           try {
             await db.creer('crm_actions', `campagne_relance__${cleUtilisateur(m.user_id)}__${c.id}`, { type: 'campagne_relance', campagne_id: c.id,
               user_id: m.user_id, statut: 'prete', filtre: c.filtre, sujet: c.rendu.relance_sujet, corps: c.rendu.relance_corps, langue: c.langue,
-              echeance: new Date(t.getTime() + 7 * JOUR), cree_le: t });
+              echeance: new Date(t.getTime() + 7 * JOUR), cree_le: t, ...(v?.illisible ? { a_verifier: RAISON_ILLISIBLE } : {}) });
             n += 1;
           } catch { /* déjà là */ }
         }
       }
       return n;
+    },
+    // EW-104 : à chaque passe, après les relances, le public des actions de campagne prêtes ou reportées est relu.
+    // simuler : le rejeu, qui compte ce que la passe ferait sans rien écrire (rejouer-public.mjs).
+    async relire({ simuler = false } = {}) {
+      const ouvertes = (await db.lister('crm_actions'))
+        .filter((a) => ['campagne', 'campagne_relance'].includes(a.type) && ['prete', 'reportee'].includes(a.statut));
+      const sortie = { relues: ouvertes.length, expirees: 0, a_verifier: 0, levees: 0 };
+      if (!ouvertes.length) return sortie;
+      const lignes = new Map((await db.lister('users', CHAMPS_USERS)).map(ligneUtilisateur).map((l) => [l.id, l]));
+      const raisons = {};
+      const aBlanc = (a, v) => (v?.hors ? 'expiree' : v?.illisible ? (a.a_verifier || a.verifie === RAISON_ILLISIBLE ? null : 'a_verifier')
+        : a.a_verifier === RAISON_ILLISIBLE ? 'levee' : null);
+      for (const [a, v] of await relirePublic(ouvertes, lignes)) {
+        const fait = simuler ? aBlanc(a, v) : await appliquer(a, v);
+        if (fait === 'expiree') { sortie.expirees += 1; raisons[v.hors] = (raisons[v.hors] ?? 0) + 1; }
+        if (fait === 'a_verifier') sortie.a_verifier += 1;
+        if (fait === 'levee') sortie.levees += 1;
+      }
+      return { ...sortie, ...(sortie.expirees ? { raisons } : {}) };
     },
   };
 }

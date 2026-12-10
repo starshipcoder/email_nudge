@@ -214,7 +214,8 @@ test('les commerciaux qui se servent vraiment de l’app, d’après Mixpanel : 
     { id: 'l@exemple.fr', locale: 'fr', role: 'delivery', revenuecat_id: 'rl' },
     { id: 's@exemple.fr', locale: 'fr', role: 'field_sales' },
   ];
-  const usage = { ra: { jours_4_semaines: 3, payeur: false }, rp: { jours_4_semaines: 1, payeur: true }, rn: { jours_4_semaines: 1, payeur: false }, rl: { jours_4_semaines: 9, payeur: true } };
+  const vu = { dernier_jour: '2026-12-01', tournees: 2 };
+  const usage = { ra: { jours_4_semaines: 3, payeur: false, ...vu }, rp: { jours_4_semaines: 1, payeur: true, ...vu }, rn: { jours_4_semaines: 1, payeur: false, ...vu }, rl: { jours_4_semaines: 9, payeur: true, ...vu } };
   const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
   const c = campagnes(db, { porte: null, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, usage[rc] ?? null])) });
   const id = await c.creer({ ...BRUT, nom: 'Commerciaux actifs', filtre: 'commerciaux_actifs' });
@@ -244,4 +245,129 @@ test('les actifs selon Mixpanel, tous métiers, et les commerciaux partis après
   assert.deepEqual((await c.apercu(actifs)).ids, ['a@exemple.fr', 'd@exemple.fr', 'e@exemple.fr']);
   const partis = await c.creer({ ...BRUT, nom: 'Partis', filtre: 'commerciaux_partis_essai' });
   assert.deepEqual((await c.apercu(partis)).ids, ['b@exemple.fr']);
+});
+
+// EW-104 : une campagne relit son public (cadrage hephaistos research/etudes/cadrage-iris-email-contre-statut-2026-12-09.md).
+const HYPO = { hypothese: 'h', mesure: 'm', seuil: 's', lecture: '2027-01-31' };
+const ACTIF = (jour, tournees = 4) => ({ jours_4_semaines: 3, payeur: false, essai_le: null, dernier_jour: jour, tournees, lisible: true });
+function monterCommerciaux() {
+  let t = T0;
+  const users = ['a', 'b', 'c', 'd'].map((k) => ({ id: `${k}@exemple.fr`, locale: 'fr', role: 'field_sales', revenuecat_id: `r${k}` }));
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const envoyes = [];
+  const usage = { ra: ACTIF('2026-12-01'), rb: ACTIF('2026-12-01'), rc: ACTIF('2026-12-01'), rd: ACTIF('2026-12-01') };
+  let base = true;
+  const usageDe = async (rcs) => { if (!base) throw new Error('Base Mixpanel absente.'); return new Map(rcs.map((rc) => [rc, usage[rc] ?? null])); };
+  const porte = porteEnvoi({ db, maintenant: () => t, lireRevenueCat: async () => ({}), envoyerResend: async (m) => { envoyes.push(m.to); return { id: 'r' }; } });
+  const c = campagnes(db, { porte, maintenant: () => t, usageDe });
+  return { db, c, usage, envoyes, couperBase: (b) => { base = !b; }, avancer: (n) => { t = new Date(t.getTime() + n * 86400000); } };
+}
+const actionDe = async (db, type, qui) => (await db.lister('crm_actions')).find((a) => a.type === type && a.user_id === `${qui}@exemple.fr`);
+const DIX = { ...BRUT, ...HYPO, nom: 'Dix conversations', filtre: 'commerciaux_actifs' };
+
+test('commerciaux actifs : un dernier jour actif depuis 7 jours au plus et au moins une tournée (EW-104)', async () => {
+  const { c, usage } = monterCommerciaux();
+  usage.rb = ACTIF('2026-11-12');
+  usage.rc = ACTIF('2026-12-01', 0);
+  usage.rd = ACTIF('2026-11-25');
+  const id = await c.creer(DIX);
+  assert.deepEqual((await c.apercu(id)).ids, ['a@exemple.fr', 'd@exemple.fr']);
+});
+
+test('la relance ne se crée pas pour qui est sorti du public ; usage illisible : créée avec un point à vérifier (EW-104)', async () => {
+  const { db, c, usage, avancer } = monterCommerciaux();
+  const id = await c.creer(DIX);
+  await c.preparer(id);
+  assert.equal((await c.envoyer(id)).envoyes, 4);
+  avancer(3);
+  usage.ra = ACTIF('2026-12-04');
+  usage.rb = ACTIF('2026-11-20');
+  usage.rc = ACTIF('2026-12-04', 0);
+  usage.rd = { ...ACTIF('2026-12-04'), lisible: false };
+  assert.equal(await c.relances(), 2);
+  assert.equal(await actionDe(db, 'campagne_relance', 'b'), undefined, 'plus actif depuis 7 jours : pas de relance');
+  assert.equal(await actionDe(db, 'campagne_relance', 'c'), undefined, 'aucune tournée : pas de relance');
+  assert.equal((await actionDe(db, 'campagne_relance', 'a')).a_verifier, undefined);
+  assert.match((await actionDe(db, 'campagne_relance', 'd')).a_verifier, /usage illisible/);
+});
+
+test('« Envoyer les prêtes » n’envoie pas à qui est sorti du public : l’action expire avec sa raison, le membre est exclu (EW-104)', async () => {
+  const { db, c, usage, envoyes, avancer } = monterCommerciaux();
+  const id = await c.creer(DIX);
+  await c.preparer(id);
+  avancer(10);
+  for (const k of ['ra', 'rb', 'rc']) usage[k] = ACTIF('2026-12-11');
+  usage.rd = ACTIF('2026-12-01');
+  assert.deepEqual(await c.envoyer(id), { envoyes: 3, bloques: 1, restants: 0, hors_public: 1 });
+  assert.ok(!envoyes.includes('d@exemple.fr'));
+  const d = await actionDe(db, 'campagne', 'd');
+  assert.equal(d.statut, 'expiree');
+  assert.equal(d.raison, 'plus dans le public : aucun jour actif depuis 7 jours');
+  assert.equal((await c.une(id)).membres.find((m) => m.user_id === 'd@exemple.fr').statut, 'exclu');
+});
+
+test('le clic d’une relance dans Aujourd’hui relit le public : sortie, elle ne part pas ; l’essai à l’adresse de test ne relit rien (EW-104)', async () => {
+  const { db, c, usage, envoyes, avancer } = monterCommerciaux();
+  const id = await c.creer(DIX);
+  await c.preparer(id);
+  await c.envoyer(id);
+  avancer(3);
+  for (const k of ['ra', 'rb', 'rc', 'rd']) usage[k] = ACTIF('2026-12-05');
+  await c.relances();
+  const relance = await actionDe(db, 'campagne_relance', 'b');
+  usage.rb = ACTIF('2026-12-05', 0);
+  assert.equal((await c.envoyerUne(relance.id, { canal: 'test_moi' })).statut, 'envoye');
+  assert.equal(envoyes.at(-1), 'test@exemple.fr');
+  const avant = envoyes.length;
+  assert.deepEqual(await c.envoyerUne(relance.id, { canal: 'email' }), { statut: 'bloquee', raison: 'plus dans le public : aucune tournée lancée' });
+  assert.equal(envoyes.length, avant, 'rien n’est parti');
+  assert.equal((await db.lire('crm_actions', relance.id)).statut, 'expiree');
+  const a = await actionDe(db, 'campagne_relance', 'a');
+  assert.equal((await c.envoyerUne(a.id, { canal: 'email' })).statut, 'envoye');
+});
+
+test('la passe relit les actions de campagne prêtes : hors public, expirée ; base absente ou usage illisible, à vérifier sans rien expirer, puis levé (EW-104)', async () => {
+  const { db, c, usage, couperBase } = monterCommerciaux();
+  const id = await c.creer(DIX);
+  await c.preparer(id);
+  couperBase(true);
+  assert.deepEqual(await c.relire(), { relues: 4, expirees: 0, a_verifier: 4, levees: 0 });
+  assert.ok((await db.lister('crm_actions')).every((a) => a.statut === 'prete' && /usage illisible/.test(a.a_verifier)));
+  assert.equal((await c.envoyer(id)).envoyes, 0, 'à vérifier : rien ne part');
+  couperBase(false);
+  usage.rb = ACTIF('2026-11-01');
+  usage.rc = { ...ACTIF('2026-12-01'), lisible: false };
+  usage.rd = null;
+  const attendu = { relues: 4, expirees: 1, a_verifier: 0, levees: 1, raisons: { 'aucun jour actif depuis 7 jours': 1 } };
+  const avant = JSON.stringify(await db.lister('crm_actions'));
+  assert.deepEqual(await c.relire({ simuler: true }), attendu, 'le rejeu compte la même chose');
+  assert.equal(JSON.stringify(await db.lister('crm_actions')), avant, 'le rejeu n’écrit rien');
+  assert.deepEqual(await c.relire(), { relues: 4, expirees: 1, a_verifier: 0, levees: 1, raisons: { 'aucun jour actif depuis 7 jours': 1 } });
+  assert.equal((await actionDe(db, 'campagne', 'a')).a_verifier, null);
+  assert.equal((await actionDe(db, 'campagne', 'b')).statut, 'expiree');
+  for (const k of ['c', 'd']) {
+    const a = await actionDe(db, 'campagne', k);
+    assert.equal(a.statut, 'prete');
+    assert.match(a.a_verifier, /usage illisible/);
+  }
+  // Le fondateur a vérifié ce point : la passe ne le remet pas.
+  const cc = await actionDe(db, 'campagne', 'c');
+  await db.ecrire('crm_actions', cc.id, { a_verifier: null, verifie: cc.a_verifier });
+  await c.relire();
+  assert.equal((await db.lire('crm_actions', cc.id)).a_verifier, null);
+});
+
+test('seul l’état se relit, jamais la date d’entrée : un commercial récent devenu ancien reste ; plus commercial, il sort (EW-104)', async () => {
+  let t = T0;
+  const users = ['p', 'q'].map((k) => ({ id: `${k}@exemple.fr`, locale: 'fr', role: 'field_sales', created_at: jours(-170).toISOString(), subscription_active: true, plan: 'monthly' }));
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const porte = porteEnvoi({ db, maintenant: () => t, lireRevenueCat: async () => ({}), envoyerResend: async () => ({ id: 'r' }) });
+  const c = campagnes(db, { porte, maintenant: () => t });
+  const id = await c.creer({ ...DIX, filtre: 'commerciaux_recents' });
+  await c.preparer(id);
+  t = jours(30);
+  await db.ecrire('users', 'q@exemple.fr', { role: 'delivery' });
+  assert.equal((await c.relire()).expirees, 1);
+  assert.equal((await actionDe(db, 'campagne', 'p')).statut, 'prete', 'inscrit depuis plus de 6 mois : reste');
+  assert.equal((await actionDe(db, 'campagne', 'q')).raison, 'plus dans le public : plus commercial');
 });
