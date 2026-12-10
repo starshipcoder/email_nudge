@@ -106,6 +106,8 @@ export function gardeFouType(type, ab, maintenant, filtre = null) {
   // Une campagne visait un public à sa préparation : il est relu avant chaque envoi (audit du 22/11).
   if (['campagne', 'campagne_relance'].includes(type) && filtre === 'payants' && !ab.payant_actif) return 'plus payant';
   if (['campagne', 'campagne_relance'].includes(type) && filtre === 'essais' && !ab.essai_en_cours) return 'plus en essai';
+  // Les commerciaux partis (EW-98) : pas à qui a repris un essai ou paie depuis la préparation.
+  if (['campagne', 'campagne_relance'].includes(type) && filtre === 'commerciaux_partis' && (ab.payant_actif || ab.essai_en_cours)) return 'abonné entre-temps';
   return null;
 }
 
@@ -175,6 +177,13 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
         // Une réponse arrivée par Gmail ou notée à la main après l'envoi de la campagne vaut réponse.
         if (fiche.a_repondu_le && membre.envoye_le && new Date(fiche.a_repondu_le) > new Date(membre.envoye_le)) return bloquer(action, 'a répondu', true);
       }
+      // Les commerciaux partis (fondateur, 08/12, EW-98) : pas à qui a répondu au questionnaire de départ de l'app ou à
+      // un e-mail d'Iris, même après la préparation de la campagne.
+      if (action.type === 'campagne' && action.filtre === 'commerciaux_partis') {
+        const membre = await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`);
+        if (fiche.a_repondu_le || membre?.statut === 'repondu') return bloquer(action, 'a déjà répondu', true);
+        if (user.churn_survey_reason || user.churn_survey_answered_at) return bloquer(action, 'a répondu au questionnaire de départ', true);
+      }
       // Une seule résiliation par personne (Q-EW-63) : si une autre est déjà partie, celle-ci ne part pas.
       if (action.type === 'resiliation' && (await db.lister('crm_actions'))
         .some((a) => a.id !== action.id && a.type === 'resiliation' && a.user_id === action.user_id && a.statut === 'envoyee')) {
@@ -190,7 +199,7 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
         await db.ecrire('crm_actions', action.id, { statut: 'expiree', raison: RAISON_ONBOARDING_FINI, maj_le: t });
         return { statut: 'bloquee', raison: RAISON_ONBOARDING_FINI };
       }
-      const campagneCiblee = ['campagne', 'campagne_relance'].includes(action.type) && ['payants', 'essais'].includes(action.filtre);
+      const campagneCiblee = ['campagne', 'campagne_relance'].includes(action.type) && ['payants', 'essais', 'commerciaux_partis'].includes(action.filtre);
       if (['essai_j2', 'resiliation', 'essai_annule', 'onboarding'].includes(action.type) || campagneCiblee) {
         if (!user.revenuecat_id) return bloquer(action, "pas d'identifiant RevenueCat", true);
         const raison = gardeFouType(action.type, lireAbonne(await lireRevenueCat(user.revenuecat_id), t), t, action.filtre ?? null);

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
 import { cleUtilisateur, porteEnvoi } from '../envoi.mjs';
-import { campagnes } from '../campagnes.mjs';
+import { campagnes, verifierCampagne } from '../campagnes.mjs';
+import { CAMPAGNE_PARTIS, TEXTES_PARTIS } from '../campagne-partis.mjs';
 
 const T0 = new Date('2026-12-02T10:00:00Z');
 const jours = (n) => new Date(T0.getTime() + n * 86400000);
@@ -370,4 +371,149 @@ test('seul l’état se relit, jamais la date d’entrée : un commercial récen
   assert.equal((await c.relire()).expirees, 1);
   assert.equal((await actionDe(db, 'campagne', 'p')).statut, 'prete', 'inscrit depuis plus de 6 mois : reste');
   assert.equal((await actionDe(db, 'campagne', 'q')).raison, 'plus dans le public : plus commercial');
+});
+
+// EW-98 : les commerciaux partis, chacun dans sa langue, sans e-mail d'Iris depuis 14 jours.
+test('les commerciaux partis : une tournée, plus rien depuis 30 jours, pas payants, pas d’e-mail depuis 14 jours ; chacun dans sa langue', async () => {
+  const parti = { lie: true, tournees: 2, payeur: false, dernier_jour: '2026-10-01', jours_4_semaines: 0 };
+  const users = [
+    { id: 'p1@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r1' },
+    { id: 'p2@exemple.de', locale: 'de-DE', role: 'sales_director', revenuecat_id: 'r2' },
+    { id: 'p3@exemple.es', locale: '', role: 'field_sales', revenuecat_id: 'r3' },
+    { id: 'p4@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r4' },
+    { id: 'p5@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r5' },
+    { id: 'p6@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r6' },
+    { id: 'p7@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r7' },
+    { id: 'p8@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r8' },
+    { id: 'p9@exemple.fr', locale: 'fr', role: 'delivery', revenuecat_id: 'r9' },
+    { id: 'p10@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r10', subscription_active: true, plan: 'annual' },
+    { id: 'p11@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r11' },
+    { id: 'p12@exemple.com', locale: 'en', role: 'field_sales', revenuecat_id: 'r12' },
+    { id: 'p13@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r13' },
+    { id: 'p14@exemple.fr', locale: 'fr', role: 'field_sales', revenuecat_id: 'r14', is_test_user: true },
+  ];
+  const usage = {
+    r1: parti, r2: parti, r3: { ...parti, pays: 'ES' },
+    r4: { ...parti, dernier_jour: '2026-11-20' }, // ouvert il y a 12 jours
+    r5: { ...parti, tournees: 0 }, // jamais de tournée
+    r6: { ...parti, payeur: true },
+    r7: { ...parti, lie: false }, // pas retrouvé dans Mixpanel : son usage est inconnu
+    r8: parti, r9: parti, r10: parti, r11: parti, r12: parti, r13: parti, r14: parti,
+  };
+  const fiches = [
+    { id: cleUtilisateur('p8@exemple.fr'), dernier_envoi_le: jours(-5).toISOString() },
+    { id: cleUtilisateur('p11@exemple.fr'), desinscrit: true },
+    { id: cleUtilisateur('p12@exemple.com'), dernier_envoi_le: jours(-20).toISOString() },
+  ];
+  const actions = [{ id: 'x', type: 'bienvenue', user_id: 'p13@exemple.fr', statut: 'envoyee', maj_le: jours(-3).toISOString() }];
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES], crm_fiches: fiches, crm_actions: actions });
+  const essai = { subscriber: { subscriptions: { p: { period_type: 'trial', expires_date: jours(5).toISOString() } } } };
+  const envoyes = [];
+  const porte = porteEnvoi({ db, maintenant: () => T0, lireRevenueCat: async (rc) => (rc === 'r2' ? essai : {}), envoyerResend: async (m) => { envoyes.push(m); return { id: 'r' }; } });
+  const c = campagnes(db, { porte, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, usage[rc] ?? null])) });
+
+  assert.deepEqual(await c.apercuDe(CAMPAGNE_PARTIS), { membres: 4, langues: { fr: 1, de: 1, es: 1, en: 1 }, ecartes: { questionnaire: 0, repondu: 0 } });
+  assert.equal((await db.lister('crm_campagnes')).length, 0, 'compter n’écrit rien');
+  const id = await c.creer(CAMPAGNE_PARTIS);
+  assert.deepEqual((await c.apercu(id)).ids, ['p12@exemple.com', 'p1@exemple.fr', 'p2@exemple.de', 'p3@exemple.es']);
+  assert.deepEqual(await c.preparer(id), { membres: 4 });
+  const parId = Object.fromEntries((await db.lister('crm_actions')).filter((a) => a.type === 'campagne').map((a) => [a.user_id, a]));
+  assert.equal(parId['p1@exemple.fr'].langue, 'fr');
+  assert.equal(parId['p1@exemple.fr'].traduction_fr, undefined);
+  assert.equal(parId['p2@exemple.de'].sujet, TEXTES_PARTIS.de.sujet);
+  assert.match(parId['p2@exemple.de'].corps, /Einen schönen Tag,\nPrénom$/);
+  assert.equal(parId['p2@exemple.de'].traduction_fr.sujet, TEXTES_PARTIS.fr.sujet);
+  assert.equal(parId['p3@exemple.es'].langue, 'es');
+  assert.equal(parId['p12@exemple.com'].langue, 'en');
+  // Rien n'est parti à la préparation : seul « Envoyer les prêtes » appelle la porte.
+  assert.equal(envoyes.length, 0);
+  assert.deepEqual(await c.envoyer(id), { envoyes: 3, bloques: 1, restants: 0 });
+  assert.equal((await db.lire('crm_actions', parId['p2@exemple.de'].id)).raison, 'abonné entre-temps');
+  assert.deepEqual(envoyes.map((m) => m.to).sort(), ['p12@exemple.com', 'p1@exemple.fr', 'p3@exemple.es']);
+});
+
+test('une campagne dans toutes les langues demande ses six textes, sans relance ; la page ne les efface pas', async () => {
+  const sansAllemand = Object.fromEntries(Object.entries(TEXTES_PARTIS).filter(([l]) => l !== 'de'));
+  assert.throws(() => verifierCampagne({ ...CAMPAGNE_PARTIS, textes: sansAllemand }), /en de/);
+  assert.throws(() => verifierCampagne({ ...CAMPAGNE_PARTIS, relance_apres_jours: 5, relance_sujet: 'Re', relance_corps: 'x' }), /sans relance/);
+  assert.throws(() => verifierCampagne({ ...CAMPAGNE_PARTIS, textes: { ...TEXTES_PARTIS, it: { sujet: 'x', corps: 'Ciao {{prenom}}' } } }), /Variable inconnue/);
+  for (const t of Object.values(TEXTES_PARTIS)) {
+    assert.ok(t.sujet.length < 60);
+    assert.match(t.corps, /\n\{\{signature\}\}$/);
+    assert.doesNotMatch(`${t.sujet} ${t.corps}`, /—|https?:|%|€/);
+  }
+  const db = baseEnMemoire({ users: [], crm_reglages: [REGLAGES] });
+  const c = campagnes(db, { porte: null, maintenant: () => T0 });
+  const id = await c.creer(CAMPAGNE_PARTIS);
+  // La page renvoie le formulaire sans les textes par langue : ils restent.
+  await c.modifier(id, { nom: CAMPAGNE_PARTIS.nom, filtre: 'commerciaux_partis', langue: 'toutes', relance_apres_jours: '', hypothese: 'h', mesure: 'm', seuil: 's', lecture: '2026-12-20' });
+  assert.equal((await db.lire('crm_campagnes', id)).textes.pt.sujet, TEXTES_PARTIS.pt.sujet);
+});
+
+// EW-98 (fondateur, 08/12) : « attention à pas envoyer à ceux qui ont répondu au sondage ».
+test('les commerciaux partis : jamais à qui a répondu au questionnaire de départ ou à un e-mail d’Iris, même après la préparation', async () => {
+  const parti = { lie: true, tournees: 2, payeur: false, dernier_jour: '2026-10-01', jours_4_semaines: 0 };
+  const commercial = (n, plus = {}) => ({ id: `q${n}@exemple.fr`, locale: 'fr', role: 'field_sales', revenuecat_id: `s${n}`, ...plus });
+  const users = [
+    commercial(1, { churn_survey_reason: '_MainChurnReason.tooExpensive', churn_survey_answered_at: jours(-40).toISOString() }), // questionnaire, sur la fiche
+    commercial(2), // questionnaire vu dans Mixpanel seulement
+    commercial(3), // a répondu à un e-mail d'Iris (fiche)
+    commercial(4), // une réponse reçue par Gmail
+    commercial(5), // « a répondu » à une autre campagne
+    commercial(6), commercial(7), commercial(8),
+  ];
+  const usage = Object.fromEntries(users.map((u) => [u.revenuecat_id, u.revenuecat_id === 's2' ? { ...parti, questionnaire: true } : parti]));
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES],
+    crm_fiches: [{ id: cleUtilisateur('q3@exemple.fr'), a_repondu_le: jours(-60).toISOString() }],
+    crm_messages: [{ id: 'g1', cle: cleUtilisateur('q4@exemple.fr'), user_id: 'q4@exemple.fr', sens: 'recu', source: 'gmail', le: jours(-50).toISOString() }],
+    crm_membres: [{ id: 'vieille__q5', campagne_id: 'vieille', user_id: 'q5@exemple.fr', statut: 'repondu' }] });
+  const envoyes = [];
+  const porte = porteEnvoi({ db, maintenant: () => T0, lireRevenueCat: async () => ({}), envoyerResend: async (m) => { envoyes.push(m); return { id: 'r' }; } });
+  const c = campagnes(db, { porte, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, usage[rc] ?? null])) });
+
+  assert.deepEqual(await c.apercuDe(CAMPAGNE_PARTIS), { membres: 3, langues: { fr: 3 }, ecartes: { questionnaire: 2, repondu: 3 } });
+  const id = await c.creer(CAMPAGNE_PARTIS);
+  assert.deepEqual((await c.apercu(id)).ids, ['q6@exemple.fr', 'q7@exemple.fr', 'q8@exemple.fr']);
+  assert.deepEqual(await c.preparer(id), { membres: 3 });
+  // Après la préparation : q6 répond à un e-mail d'Iris, q7 remplit le questionnaire de l'app. La porte les refuse.
+  await c.repondu(id, 'q6@exemple.fr');
+  await db.ecrire('users', 'q7@exemple.fr', { churn_survey_reason: '_MainChurnReason.other' });
+  assert.deepEqual(await c.envoyer(id), { envoyes: 1, bloques: 2, restants: 0 });
+  assert.deepEqual(envoyes.map((m) => m.to), ['q8@exemple.fr']);
+  const raisons = Object.fromEntries((await db.lister('crm_actions')).filter((a) => a.campagne_id === id).map((a) => [a.user_id, a.raison ?? null]));
+  assert.equal(raisons['q6@exemple.fr'], 'a déjà répondu');
+  assert.equal(raisons['q7@exemple.fr'], 'a répondu au questionnaire de départ');
+});
+
+test('les commerciaux partis relisent leur public avant l’envoi : revenu dans l’app ou devenu payant, l’action expire avec sa raison (EW-98, EW-104)', async () => {
+  const parti = { lie: true, tournees: 2, payeur: false, dernier_jour: '2026-10-01', jours_4_semaines: 0, lisible: true };
+  const users = [1, 2, 3].map((n) => ({ id: `z${n}@exemple.fr`, locale: 'fr', role: 'field_sales', revenuecat_id: `z${n}` }));
+  const usage = { z1: parti, z2: parti, z3: parti };
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const envoyes = [];
+  const porte = porteEnvoi({ db, maintenant: () => T0, lireRevenueCat: async () => ({}), envoyerResend: async (m) => { envoyes.push(m.to); return { id: 'r' }; } });
+  const c = campagnes(db, { porte, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, usage[rc] ?? null])) });
+  const id = await c.creer(CAMPAGNE_PARTIS);
+  assert.deepEqual(await c.preparer(id), { membres: 3 });
+  usage.z2 = { ...parti, dernier_jour: T0.toISOString().slice(0, 10) };
+  usage.z3 = { ...parti, payeur: true };
+  assert.deepEqual(await c.envoyer(id), { envoyes: 1, bloques: 2, restants: 0, hors_public: 2 });
+  assert.deepEqual(envoyes, ['z1@exemple.fr']);
+  const raison = async (qui) => (await db.lister('crm_actions')).find((a) => a.user_id === `${qui}@exemple.fr`).raison;
+  assert.equal(await raison('z2'), 'plus dans le public : revenu dans l’app depuis moins de 30 jours');
+  assert.equal(await raison('z3'), 'plus dans le public : payant');
+});
+
+test('le texte des commerciaux partis : le français du fondateur mot pour mot, un seul emoji par langue, vouvoiement', () => {
+  assert.equal(TEXTES_PARTIS.fr.sujet, "Ça n'a pas collé avec Easy Way ?");
+  assert.equal(TEXTES_PARTIS.fr.corps, "Bonjour,\n\nJe suis Harold, le créateur d'Easy Way. Il y a quelque temps, vous avez essayé l'app sans la garder.\n\nL'app, le prix, autre chose ? J'aimerais savoir pourquoi, même en deux mots 🙂\n\nBonne journée,\n{{signature}}");
+  for (const [l, t] of Object.entries(TEXTES_PARTIS)) {
+    assert.equal([...`${t.sujet} ${t.corps}`.matchAll(/\p{Extended_Pictographic}/gu)].length, 1, `un seul emoji en ${l}`);
+    assert.equal(t.corps.split('\n\n').length, 4, `même découpage en ${l}`);
+  }
+  assert.match(TEXTES_PARTIS.de.corps, /\bSie\b/);
+  assert.doesNotMatch(TEXTES_PARTIS.de.corps, /\b(du|dich|dir)\b/i);
+  assert.match(TEXTES_PARTIS.es.sujet, /le convenció/);
+  assert.doesNotMatch(TEXTES_PARTIS.es.corps, /\b(tú|te|tu|tienes|probaste)\b/i);
+  assert.doesNotMatch(TEXTES_PARTIS.pt.corps, /\btu\b/);
 });

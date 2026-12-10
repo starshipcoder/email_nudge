@@ -142,8 +142,10 @@ export async function usageDe(rcs, maintenant = new Date(), { dossier, dictionna
       const d = dossierDe({ rc, sources, maintenant });
       // EW-104 : le dernier jour actif et les tournées lancées (commerciaux actifs) ; lisible : la personne est reliée et la
       // base à jour, sinon la relecture d'une campagne met un point à vérifier au lieu d'expirer.
+      // EW-98 : lie, pays et questionnaire servent au public des commerciaux partis.
       return [rc, { jours_4_semaines: d.usage.semaines.slice(-4).reduce((a, b) => a + b, 0), payeur: Boolean(d.abonnement.premier_paiement) && !d.abonnement.resilie_le, essai_le: d.abonnement.essai_le,
-        dernier_jour: d.usage.dernier_jour, tournees: d.usage.tournees, lisible: d.lie !== false && !d.a_jour.en_retard }];
+        dernier_jour: d.usage.dernier_jour, tournees: d.usage.tournees, lisible: d.lie !== false && !d.a_jour.en_retard,
+        lie: d.lie, pays: d.pays ?? null, questionnaire: Boolean(d.questionnaire) }];
     }));
   } finally { fermerSources(sources); }
 }
@@ -272,7 +274,7 @@ export function application(s, { port, porte = null, preparerMaintenant = null, 
         const id = url.searchParams.get('id') ?? '';
         if (route === 'GET /api/campagnes') return json(res, 200, { campagnes: await camp.liste() });
         if (route === 'GET /api/campagne') return json(res, 200, await camp.une(id));
-        if (route === 'GET /api/campagne/apercu') return json(res, 200, { membres: (await camp.apercu(id)).membres });
+        if (route === 'GET /api/campagne/apercu') { const a = await camp.apercu(id); return json(res, 200, { membres: a.membres, langues: a.langues }); }
         if (route === 'POST /api/campagne') {
           const { op, id: cid, champs, userId } = await lireCorps(req);
           const gestes = {

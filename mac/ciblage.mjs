@@ -51,6 +51,7 @@ export const POUR_QUI = {
   'campagne:commerciaux_actifs': { texte: 'régulier (actif depuis 7 jours, au moins une tournée)', colle: us('regulier') },
   'campagne:actifs_mixpanel': { texte: 'actif depuis 30 jours, ou payant', colle: (s) => s.abonnement === 'payant' || us('regulier', 'en_pause')(s) },
   'campagne:commerciaux_partis_essai': { texte: 'essai fini sans payer, plus actif', colle: (s) => ['aucun', 'parti'].includes(s.abonnement) && us('en_pause', 'endormi')(s) },
+  'campagne:commerciaux_partis': { texte: 'pas payant, plus actif depuis 30 jours (au moins une tournée)', colle: (s) => s.abonnement !== 'payant' && us('endormi')(s) },
 };
 export const cleTexte = (e) => (['campagne', 'campagne_relance'].includes(e.type) ? `campagne:${e.filtre}` : e.type);
 const verdict = (e) => {

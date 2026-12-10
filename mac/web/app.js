@@ -374,7 +374,7 @@ async function reglages() {
 }
 
 
-const FILTRES_CAMPAGNE = [['essais', 'Essais en cours (fiche Firebase)'], ['payants', 'Payants (fiche Firebase, en sous-compte)'], ['actifs_30j', 'Payants, essais et actifs sur 30 jours (fiche Firebase : souvent l’inscription)'], ['actifs_mixpanel', 'Actifs selon Mixpanel (1 jour sur 4 semaines) ou payants'], ['commerciaux_partis_essai', 'Commerciaux partis après un essai (6 mois, Mixpanel)'], ['commerciaux_recents', 'Commerciaux arrivés depuis 6 mois, payants ou actifs'], ['commerciaux_actifs', 'Commerciaux qui se servent de l’app (Mixpanel : 2 jours sur 4 semaines, ou payants actifs)']];
+const FILTRES_CAMPAGNE = [['essais', 'Essais en cours (fiche Firebase)'], ['payants', 'Payants (fiche Firebase, en sous-compte)'], ['actifs_30j', 'Payants, essais et actifs sur 30 jours (fiche Firebase : souvent l’inscription)'], ['actifs_mixpanel', 'Actifs selon Mixpanel (1 jour sur 4 semaines) ou payants'], ['commerciaux_partis_essai', 'Commerciaux partis après un essai (6 mois, Mixpanel)'], ['commerciaux_partis', 'Commerciaux partis : une tournée lancée, plus ouvert depuis 30 jours, pas payants, pas d’e-mail d’Iris depuis 14 jours (Mixpanel)'], ['commerciaux_recents', 'Commerciaux arrivés depuis 6 mois, payants ou actifs'], ['commerciaux_actifs', 'Commerciaux qui se servent de l’app (Mixpanel : 2 jours sur 4 semaines, ou payants actifs)']];
 const STATUTS_CAMPAGNE = { brouillon: 'Brouillon', preparee: 'Préparée', en_cours: 'En cours', close: 'Close' };
 const NOMS_LANGUES = { fr: 'français', en: 'anglais', de: 'allemand', es: 'espagnol', it: 'italien', pt: 'portugais' };
 const SOURCES_LANGUE = { choix: 'choisie à la main', app: "d'après l'app", pays: "d'après le pays", 'pays ambigu': 'pays à plusieurs langues, à choisir', 'défaut': 'par défaut' };
@@ -399,16 +399,20 @@ async function listeCampagnes() {
   });
 }
 
+// Une campagne dans toutes les langues (EW-98) : ses six textes, à relire, écrits par le script qui l'a créée.
+const textesParLangue = (textes = {}) => Object.entries(NOMS_LANGUES).map(([l, nom]) => `<dt>Texte ${nom}</dt><dd><strong>${echapper(textes[l]?.sujet ?? '')}</strong><pre class="texte">${echapper(textes[l]?.corps ?? '')}</pre></dd>`).join('');
+
 function formulaireCampagne(c) {
   return `<div class="carte"><h2>La campagne</h2><dl class="grille">
     <dt>Nom</dt><dd><input type="text" data-champ="nom" value="${echapper(c.nom)}" maxlength="80"></dd>
     <dt>Qui</dt><dd>${FILTRES_CAMPAGNE.map(([cle, nom]) => `<label><input type="radio" name="filtre" value="${cle}" ${c.filtre === cle ? 'checked' : ''}> ${nom}</label>`).join(' ')}</dd>
-    <dt>Langue</dt><dd>${[['fr', 'Français'], ['en', 'Anglais (tout sauf fr)']].map(([cle, nom]) => `<label><input type="radio" name="langue" value="${cle}" ${c.langue === cle ? 'checked' : ''}> ${nom}</label>`).join(' ')}</dd>
+    ${c.langue === 'toutes' ? `<dt>Langue</dt><dd><label><input type="radio" name="langue" value="toutes" checked> Celle de chacun, parmi les six de l’app ; pas de relance</label></dd>
+    ${textesParLangue(c.textes)}` : `<dt>Langue</dt><dd>${[['fr', 'Français'], ['en', 'Anglais (tout sauf fr)']].map(([cle, nom]) => `<label><input type="radio" name="langue" value="${cle}" ${c.langue === cle ? 'checked' : ''}> ${nom}</label>`).join(' ')}</dd>
     <dt>Sujet</dt><dd><input type="text" data-champ="sujet" value="${echapper(c.sujet)}" class="large"></dd>
     <dt>Texte</dt><dd><textarea data-champ="corps" rows="12">${echapper(c.corps)}</textarea></dd>
     <dt>Relance après</dt><dd><input type="text" data-champ="relance_apres_jours" value="${c.relance_apres_jours ?? ''}" class="petit"> jours (vide : pas de relance ; 3 à 30)</dd>
     <dt>Sujet de relance</dt><dd><input type="text" data-champ="relance_sujet" value="${echapper(c.relance_sujet ?? '')}" class="large"></dd>
-    <dt>Texte de relance</dt><dd><textarea data-champ="relance_corps" rows="7">${echapper(c.relance_corps ?? '')}</textarea></dd>
+    <dt>Texte de relance</dt><dd><textarea data-champ="relance_corps" rows="7">${echapper(c.relance_corps ?? '')}</textarea></dd>`}
     <dt>Hypothèse</dt><dd><textarea data-champ="hypothese" rows="2" placeholder="Ce qu’on attend de cette campagne">${echapper(c.hypothese ?? '')}</textarea></dd>
     <dt>Mesure</dt><dd><input type="text" data-champ="mesure" value="${echapper(c.mesure ?? '')}" class="large" placeholder="par exemple : la part qui répond dans les 7 jours"></dd>
     <dt>Seuil</dt><dd><input type="text" data-champ="seuil" value="${echapper(c.seuil ?? '')}" class="large" placeholder="par exemple : garder si au moins 5 réponses sur 50, arrêter à la première plainte"></dd>
@@ -426,6 +430,7 @@ async function uneCampagne(id) {
     <h1>${echapper(c.nom)} <span class="puce">${STATUTS_CAMPAGNE[c.statut] ?? c.statut}</span></h1>
     ${brouillon ? formulaireCampagne(c) : `${c.hypothese ? `<div class="carte"><h2>Hypothèse</h2><p>${echapper(c.hypothese)}</p><dl class="grille"><dt>Mesure</dt><dd>${echapper(c.mesure)}</dd><dt>Seuil</dt><dd>${echapper(c.seuil)}</dd><dt>Lecture</dt><dd>${echapper(c.lecture)}</dd>
       <dt>Aujourd’hui</dt><dd>${c.nb_repondus ?? 0} réponse(s) sur ${c.nb_envoyes ?? 0} envoyé(s)</dd></dl></div>` : ''}<div class="carte"><h2>${echapper(c.rendu?.sujet ?? c.sujet)}</h2><pre class="texte">${echapper(c.rendu?.corps ?? c.corps)}</pre>
+      ${c.langue === 'toutes' ? '<p class="doux">Chacun le reçoit dans sa langue (ci-dessus, le texte français).</p>' : ''}
       <p class="doux">${c.relance_apres_jours ? `Relance ${c.relance_apres_jours} jours après l’envoi, dans Aujourd’hui, pour qui n’a pas répondu.` : 'Pas de relance.'}</p>
       ${c.statut !== 'close' ? '<div class="outils"><button id="envoyer-campagne" class="choisi">Envoyer les prêtes</button><button id="clore" class="danger">Clore</button></div>' : ''}
       <p class="message" id="msg-campagne"></p></div>
@@ -449,7 +454,11 @@ async function uneCampagne(id) {
     document.getElementById('enregistrer').addEventListener('click', async () => { if (await enregistrer()) dire('Enregistré.'); });
     document.getElementById('apercu').addEventListener('click', async () => {
       if (!(await enregistrer())) return;
-      try { const { membres } = await api(`campagne/apercu?id=${encodeURIComponent(c.id)}`); dire(`${membres} personne${membres > 1 ? 's' : ''} concernée${membres > 1 ? 's' : ''}.`); } catch (e) { dire(e.message, true); }
+      try {
+        const { membres, langues } = await api(`campagne/apercu?id=${encodeURIComponent(c.id)}`);
+        const parLangue = c.langue === 'toutes' && langues ? ` (${Object.entries(langues).map(([l, n]) => `${NOMS_LANGUES[l] ?? l} ${n}`).join(', ')})` : '';
+        dire(`${membres} personne${membres > 1 ? 's' : ''} concernée${membres > 1 ? 's' : ''}${parLangue}.`);
+      } catch (e) { dire(e.message, true); }
     });
     const prep = document.getElementById('preparer-campagne');
     let confirmePrep = false;
