@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleQuestion } from '../brouillons.mjs';
+import { cleQuestion } from '../dossier.mjs';
 import { direEcart, ecartsDe } from '../reperes.mjs';
 
 const dossier = ({ metier = 'commercial', imports = [], demarrees = 0, abandonne = false, paiements = 3, essai_le = '2026-01-01', signaux = [] } = {}) => ({

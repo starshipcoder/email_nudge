@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire, suivi } from '../suivi.mjs';
 import { clientFirestore } from '../firestore.mjs';
+import { cleUtilisateur } from '../envoi.mjs';
 
 const T = new Date('2026-12-07T12:00:00Z');
 const STATUTS = ['prete', 'reportee', 'envoyee', 'a_blanc', 'ignoree', 'expiree', 'bloquee', 'erreur', 'sans_envoi'];
@@ -70,4 +71,23 @@ test('le client Firestore envoie une requête filtrée et décode les documents'
 test('une requête refusée par Firestore remonte une erreur', async () => {
   const db = clientFirestore({ fetcher: async () => ({ ok: false, status: 403 }), jeton: async () => 'j' });
   await assert.rejects(db.chercher('crm_actions', 'statut', ['prete']), /Firestore 403/);
+});
+
+// Refactor étapes 1 et 2 : la règle unique juge chaque e-mail affiché ; une bienvenue devenue fausse sort seule, avec sa raison.
+test('une bienvenue préparée puis devenue fausse sort seule d’Aujourd’hui, avec sa raison', async () => {
+  const cree = '2026-12-06T10:00:00Z';
+  const bienvenue = (n) => ({ id: `bienvenue__p${n}`, user_id: `p${n}@exemple.test`, type: 'bienvenue', statut: 'prete', langue: 'fr', echeance: '2026-12-08T10:00:00Z', cree_le: cree });
+  const db = baseEnMemoire({
+    users: [1, 2, 3].map((n) => ({ id: `p${n}@exemple.test`, created_at: cree, trial_active: true, ...(n === 3 ? { churned_at: '2026-12-07T08:00:00Z' } : {}) })),
+    crm_fiches: [{ id: cleUtilisateur('p2@exemple.test'), dernier_envoi_le: '2026-12-07T09:00:00Z' }],
+    crm_actions: [bienvenue(1), bienvenue(2), bienvenue(3)],
+    crm_reglages: [{ id: 'general', signature: 'Signature inventée' }],
+  });
+  const vues = await suivi(db, { maintenant: () => T }).aujourdhui();
+  assert.deepEqual(vues.map((a) => a.id), ['bienvenue__p1']);
+  assert.ok(vues[0].corps);
+  const p2 = await db.lire('crm_actions', 'bienvenue__p2');
+  const p3 = await db.lire('crm_actions', 'bienvenue__p3');
+  assert.deepEqual([p2.statut, p2.raison], ['expiree', 'déjà contacté']);
+  assert.deepEqual([p3.statut, p3.raison], ['expiree', 'parti']);
 });

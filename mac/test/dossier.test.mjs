@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { brouillonResiliation, dossierDe, resumer } from '../dossier.mjs';
+import { dossierDe, reponseRecente, resumer } from '../dossier.mjs';
 
 const JOUR = 86400000;
 const T = new Date('2026-11-22T10:00:00Z');
@@ -68,26 +68,11 @@ test('le résumé dit ce qui ressort, sans adresse, et propose une question', ()
   assert.ok(!JSON.stringify(r).includes('@'));
 });
 
-test('le brouillon cite des faits de son usage, part de sa réponse et pose une seule question', () => {
-  const d = dossierDe({ rc: 'rcA', sources: sources(), maintenant: T });
-  const fr = brouillonResiliation(d, 'fr', 'Prénom');
-  assert.match(fr.corps, /9 tournées/);
-  assert.match(fr.corps, /trop cher/);
-  assert.equal((fr.corps.match(/\?/g) ?? []).length, 1);
-  assert.doesNotMatch(fr.corps, /offre|réduction|promo/i);
-  assert.match(fr.corps, /Prénom$/);
-  const en = brouillonResiliation(d, 'en', 'Name');
-  assert.match(en.corps, /9 routes/);
-  assert.match(en.sujet, /Easy Way/);
-});
-
-test('sans questionnaire ni usage connu, le brouillon pose la question ouverte', () => {
+test('sans questionnaire ni usage connu, le résumé propose la question ouverte', () => {
   const s = sources();
   const d = dossierDe({ rc: 'inconnu', sources: s, maintenant: T });
   assert.equal(d.questionnaire, null);
-  const b = brouillonResiliation(d, 'fr', 'Prénom');
-  assert.match(b.corps, /qu'est-ce qui vous a fait partir/i);
-  assert.equal((b.corps.match(/\?/g) ?? []).length, 1);
+  assert.match(resumer(d, T).question, /qu'est-ce qui vous a fait partir/i);
 });
 
 test('sans réponse au questionnaire, un import raté donne le fait et la question', () => {
@@ -102,10 +87,7 @@ test('sans réponse au questionnaire, un import raté donne le fait et la questi
   const r = resumer(d, T);
   assert.ok(r.faits.some((f) => /import d’un fichier en échec \(3 fois\)/.test(f)));
   assert.ok(r.faits.some((f) => /A continué de payer sans ouvrir l'app/.test(f)));
-  const b = brouillonResiliation(d, 'fr', 'Prénom');
-  assert.match(b.corps, /l'import de votre fichier n'a pas marché/);
-  assert.match(b.corps, /Est-ce ce problème qui vous a arrêté/);
-  assert.equal((b.corps.match(/\?/g) ?? []).length, 1);
+  assert.match(r.question, /Est-ce ce problème qui vous a arrêté/);
 });
 
 test('un inscrit non abonné se relie à sa personne par l’id RevenueCat que l’app a vu, et l’index se garde', async () => {
@@ -141,18 +123,10 @@ test('le dossier dit jusqu’où vont ses données, et une base en retard se voi
   assert.equal(resumer(dossierDe({ rc: 'rcA', sources: sources(), maintenant: T })).a_jour.en_retard, true, 'sans fin connue, en retard');
 });
 
-test('en français, chaque zone se dit sans « de les » ni « de le »', async () => {
-  const { T: textes } = await import('../brouillons.mjs');
-  for (const z of Object.values(textes.fr.zones)) assert.doesNotMatch(textes.fr.zone(z), /\bde (les|le) /, z);
-});
-
-test('audit du 22/11 : « 1 tournée » au singulier, une réponse de plus de 60 jours n’est pas citée, une personne inconnue de Mixpanel n’est pas « reliée »', async () => {
-  const { T: textes, brouillonResiliation: b } = await import('../brouillons.mjs');
-  assert.equal(textes.fr.tournees(1, null), "Vous avez lancé 1 tournée avec l'app.");
-  assert.equal(textes.en.tournees(1, null), 'You started 1 route with the app.');
+test('audit du 22/11 : une réponse de plus de 60 jours n’est pas citée, une personne inconnue de Mixpanel n’est pas « reliée »', async () => {
   const vieux = { questionnaire: { raison: 'tooExpensive', texte: '', le: '2026-01-01' }, calcule_le: '2026-11-22', usage: { tournees: 0, zones: [], signaux: [] } };
-  assert.doesNotMatch(b(vieux, 'fr', 'S').corps, /trop cher/);
-  assert.match(b({ ...vieux, questionnaire: { ...vieux.questionnaire, le: '2026-11-01' } }, 'fr', 'S').corps, /trop cher/);
+  assert.equal(reponseRecente(vieux), false);
+  assert.equal(reponseRecente({ ...vieux, questionnaire: { ...vieux.questionnaire, le: '2026-11-01' } }), true);
   const d = dossierDe({ rc: 'inconnu', sources: sources(), maintenant: T });
   assert.equal(d.lie, false);
   assert.equal(dossierDe({ rc: 'rcA', sources: sources(), maintenant: T }).lie, true);
@@ -186,7 +160,8 @@ test('la réponse de l’app se lit même si Mixpanel ne connaît pas la personn
 test('la passe donne la fiche au dossier, avec les champs du questionnaire', async () => {
   const { baseEnMemoire } = await import('../suivi.mjs');
   const { preparer } = await import('../preparer.mjs');
-  const db = baseEnMemoire({ users: [ficheApp], crm_reglages: [{ id: 'general', signature: 'Prénom' }] });
+  // Une adresse : sans elle, la règle unique ne prépare rien (regle.mjs).
+  const db = baseEnMemoire({ users: [{ ...ficheApp, id: 'inscrit@exemple.fr' }], crm_reglages: [{ id: 'general', signature: 'Prénom' }] });
   const vus = [];
   const faits = [{ nom: 'rc_trial_cancelled_event', temps: T.getTime() - 3600000, ids: ['rcA'], transaction: 'E1', type: 'TRIAL' }];
   await preparer({ db, faits, tournees: () => 0, maintenant: T, dossierPour: (rc, user) => { vus.push(user); return null; } });

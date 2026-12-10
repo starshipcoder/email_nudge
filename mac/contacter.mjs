@@ -2,17 +2,16 @@
 // questions tirées de l'usage, montrées sur la fiche (plus d'e-mail aux gros utilisateurs depuis le 09/12, fondateur :
 // une campagne ciblée fait ce travail). Rien ne part d'ici : la passe crée des actions « prêtes », envoyées par la porte
 // d'envoi (envoi.mjs). Aucune coordonnée dans les textes ni dans les questions : des comptes d'événements.
-import { adressesArretees, cleAdresse, cleUtilisateur, RAISON_ONBOARDING_FINI } from './envoi.mjs';
+import { adressesArretees, cleUtilisateur } from './envoi.mjs';
 import { langueDePersonne } from './langues.mjs';
-import { ancienUtilisateur, resumer } from './dossier.mjs';
-
-const H = 3600000;
-const JOUR = 24 * H;
+import { resumer } from './dossier.mjs';
+import { lecteurs, personne } from './regle.mjs';
+import { SORTES } from './sortes.mjs';
 
 // L'onboarding : inscrit depuis plus d'un jour sans l'avoir fini. Au-delà de 14 jours, la relance arrive trop tard
 // (et la première passe ne réveille pas tout l'historique des inscrits).
-export const ONBOARDING_FENETRE = [1 * JOUR, 14 * JOUR];
-export const ECHEANCE_ONBOARDING = 7 * JOUR;
+export const ONBOARDING_FENETRE = SORTES.onboarding.fenetre;
+export const ECHEANCE_ONBOARDING = SORTES.onboarding.echeance;
 // Un gros utilisateur : au moins 12 jours actifs sur les 4 dernières semaines et au moins 10 tournées démarrées.
 // Il est signalé sur sa fiche, avec les questions tirées de son usage.
 export const GROS = { jours_4_semaines: 12, tournees: 10 };
@@ -132,78 +131,35 @@ export function questionsDe(d, langue = 'fr') {
   ajoute('regulier', { evenement: 'jours actifs sur 4 semaines', n: j }, () => [j]);
   return sortie.slice(0, MAX_QUESTIONS);
 }
-// La relance d'onboarding : elle n'affirme que ce que dit la fiche Firebase (l'onboarding n'est pas fini).
-// Fondateur, 26/11 : sans la phrase générale ni la promesse de ne pas relancer.
-const ONBOARDING_TEXTE = {
-  fr: ['Easy Way : quelque chose vous a bloqué ?', "Bonjour,\n\nVous avez commencé à configurer Easy Way sans aller jusqu'au bout. Qu'est-ce qui vous a arrêté ? Je vous aide à finir."],
-  en: ['Easy Way: did something get in the way?', 'Hello,\n\nYou started setting up Easy Way without getting to the end. What stopped you? I will help you finish.'],
-  de: ['Easy Way: Hat Sie etwas aufgehalten?', 'Hallo,\n\nSie haben begonnen, Easy Way einzurichten, aber nicht bis zum Ende. Was hat Sie aufgehalten? Ich helfe Ihnen, es abzuschließen.'],
-  es: ['Easy Way: ¿algo le ha frenado?', 'Hola:\n\nEmpezó a configurar Easy Way sin llegar hasta el final. ¿Qué le frenó? Le ayudo a terminar.'],
-  it: ['Easy Way: qualcosa l’ha bloccata?', 'Buongiorno,\n\nha iniziato a configurare Easy Way senza arrivare alla fine. Cosa l’ha fermata? La aiuto a finire.'],
-  pt: ['Easy Way: alguma coisa o travou?', 'Olá,\n\nComeçou a configurar o Easy Way sem chegar ao fim. O que o fez parar? Eu ajudo-o a terminar.'],
-};
-const rendreOnboarding = (l, signature) => ({ sujet: ONBOARDING_TEXTE[l][0], corps: `${ONBOARDING_TEXTE[l][1]}\n\n${signature}` });
-export function texteOnboarding(langue, signature) {
-  const l = lg(langue);
-  const texte = rendreOnboarding(l, signature);
-  return l === 'fr' ? texte : { ...texte, traduction_fr: rendreOnboarding('fr', signature) };
-}
-
-// Une passe : la relance d'onboarding (une fois par personne, pour toujours).
-// Le même identifiant ne se crée jamais deux fois. dossierPour(rc, fiche) : dossierDe.
-export async function preparerContacts({ db, dossierPour, maintenant = new Date() }) {
+// Une passe : la relance d'onboarding (une fois par personne, pour toujours), si la règle unique le permet (regle.mjs) ;
+// la passe de preparer.mjs la rejuge ensuite chaque heure. Le même identifiant ne se crée jamais deux fois.
+// dossierPour(rc, fiche) : dossierDe ; lireRevenueCat(rc) : « ancien » s'y lit dès l'inscription.
+export async function preparerContacts({ db, dossierPour, maintenant = new Date(), lireRevenueCat = null }) {
   const { signature } = (await db.lire('crm_reglages', 'general')) ?? {};
   if (!signature) return { onboarding: 0, raison: 'signature à régler' };
-  const t = maintenant.getTime();
   const users = await db.lister('users', ['revenuecat_id', 'locale', 'created_at', 'onboarding_complete', 'trial_active', 'subscription_active',
     'routes_created', 'last_action_at', 'is_test_user', 'churn_survey_reason', 'churn_survey_text', 'churn_survey_answered_at']);
   const fiches = new Map((await db.lister('crm_fiches')).map((f) => [f.id, f]));
-  const existantes = new Set((await db.lister('crm_actions')).map((a) => a.id));
-  // Les adresses arrêtées (EW-64), quelle que soit la fiche ou la casse qui les porte.
+  const actions = await db.lister('crm_actions');
+  const existantes = new Set(actions.map((a) => a.id));
   const arretees = await adressesArretees(db, fiches.values());
-  const sortie = { onboarding: 0, anciens: 0 };
+  const regard = lecteurs({ dossierPour, lireRevenueCat, maintenant });
+  const sortie = { onboarding: 0 };
   let erreurs = 0;
-  const creer = async (id, champs, sorte) => {
-    try { await db.creer('crm_actions', id, champs); existantes.add(id); sortie[sorte] += 1; } catch (e) { if (!/existe déjà/.test(String(e?.message))) erreurs += 1; }
-  };
-  // La fiche passe au dossier : sa réponse au questionnaire, envoyée par l'app, y passe avant Mixpanel (INT-EW-79).
-  const dossierSur = (u) => { if (!u.revenuecat_id) return null; try { return dossierPour?.(u.revenuecat_id, u) ?? null; } catch { return null; } };
-
   for (const u of onboardingsAbandonnes(users, maintenant)) {
     const cle = cleUtilisateur(u.id);
     const id = `onboarding__${cle}`;
-    const fiche = fiches.get(cle) ?? {};
-    if (existantes.has(id) || fiche.desinscrit || fiche.adresse_invalide || arretees.has(cleAdresse(u.id))) continue;
-    const d = dossierSur(u);
-    // La fiche Firebase dit « pas fini », mais Mixpanel l'a vu finir : pas de relance.
-    if (d?.parcours?.onboarding?.fini) continue;
-    // Un ancien utilisateur qui a recréé un compte ne repasse pas l'onboarding : pas de relance (BUG-EW-15).
-    if (ancienUtilisateur(d, u)) { sortie.anciens += 1; continue; }
-    const l = langueDePersonne({ locale: u.locale, pays: d?.pays, choix: fiche.langue ?? null });
-    await creer(id, { type: 'onboarding', user_id: u.id, statut: 'prete', ...texteOnboarding(l.langue, signature), langue: l.langue, langue_source: l.source,
-      ...(l.pays ? { pays: l.pays } : {}), ...(d ? { resume: resumer(d, maintenant) } : {}),
-      echeance: new Date(t + ECHEANCE_ONBOARDING), cree_le: maintenant }, 'onboarding');
-  }
-
-  // BUG-EW-14 : une relance prête ou reportée expire, avec sa raison, si la personne a fini l'onboarding depuis
-  // (fiche Firebase, ou Mixpanel l'a vu finir). La porte relit aussi la fiche juste avant l'envoi.
-  const parCle = new Map(users.map((u) => [cleUtilisateur(u.id), u]));
-  for (const a of await db.lister('crm_actions')) {
-    if (a.type !== 'onboarding' || !['prete', 'reportee'].includes(a.statut) || !a.user_id) continue;
-    const u = parCle.get(cleUtilisateur(a.user_id));
-    if (!u) continue;
-    if (!raisonSansRelanceOnboarding(u) && !raisonSansRelanceOnboarding(u, dossierSur(u))) continue;
+    if (existantes.has(id)) continue;
+    const raison = await regard.juger(personne({ userId: u.id, user: u, fiches, arretees, actions, dossier: () => regard.dossier(u) }), 'onboarding');
+    if (raison) { sortie[raison] = (sortie[raison] ?? 0) + 1; continue; }
+    const d = regard.dossier(u);
+    const l = langueDePersonne({ locale: u.locale, pays: d?.pays, choix: fiches.get(cle)?.langue ?? null });
     try {
-      await db.ecrire('crm_actions', a.id, { statut: 'expiree', raison: RAISON_ONBOARDING_FINI, maj_le: maintenant });
-      sortie.expirees = (sortie.expirees ?? 0) + 1;
-    } catch { erreurs += 1; }
+      await db.creer('crm_actions', id, { type: 'onboarding', user_id: u.id, statut: 'prete', langue: l.langue, langue_source: l.source,
+        ...(l.pays ? { pays: l.pays } : {}), ...(d ? { resume: resumer(d, maintenant) } : {}),
+        echeance: new Date(maintenant.getTime() + SORTES.onboarding.echeance), cree_le: maintenant });
+      existantes.add(id); sortie.onboarding += 1;
+    } catch (e) { if (!/existe déjà/.test(String(e?.message))) erreurs += 1; }
   }
-
   return { ...sortie, ...(erreurs ? { erreurs } : {}) };
-}
-
-// Pourquoi une relance d'onboarding n'a plus lieu d'être : la fiche Firebase ou Mixpanel dit l'onboarding fini.
-export function raisonSansRelanceOnboarding(u, dossier = null) {
-  if (u?.onboarding_complete === true || dossier?.parcours?.onboarding?.fini) return RAISON_ONBOARDING_FINI;
-  return null;
 }

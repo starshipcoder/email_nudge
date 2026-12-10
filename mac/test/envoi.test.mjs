@@ -113,7 +113,9 @@ test('plafond du jour', async () => {
 });
 
 test('un utilisateur de test reçoit à l’adresse de test', async () => {
-  const { db, porte, envoyes } = monter({ user: { is_test_user: true } });
+  // Un compte de test (is_test_user) ne reçoit aucun e-mail automatique : la règle unique le refuse (regle.mjs).
+  assert.equal((await monter({ user: { is_test_user: true } }).porte.envoyerAction('essai_j2__a')).raison, 'compte de test');
+  const { db, porte, envoyes } = monter({ fiche: { test: true } });
   await porte.envoyerAction('essai_j2__a');
   assert.equal(envoyes[0].message.to, 'test@exemple.fr');
   assert.equal(db.donnees.crm_envois.get('essai_j2__a').destinataire_reel, 'adresse_test');

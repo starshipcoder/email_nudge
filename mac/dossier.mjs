@@ -6,7 +6,6 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
-import { SIGNAUX, T, cleQuestion } from './brouillons.mjs';
 import { direParcours, parcoursDe } from './parcours.mjs';
 import { direEcart, ecartsDe } from './reperes.mjs';
 
@@ -290,6 +289,42 @@ function tendance(s) {
   return `actif ${actives} semaine${actives > 1 ? 's' : ''} sur 12, encore actif ces 3 dernières semaines`;
 }
 
+// La piste de question du résumé, pour le fondateur (en français) : celle de sa réponse au questionnaire, sinon celle du
+// problème vu, sinon la question ouverte.
+const QUESTIONS = { tooExpensive: "Pour quel prix, ou avec quoi de plus, l'app vous aurait-elle paru valoir le coup ?",
+      dontNeedAnymore: "Est-ce votre façon de travailler qui a changé, ou l'app qui ne collait plus à vos tournées ?",
+      noNeedOfPremiumFeature: "Qu'est-ce qui vous aurait fait garder l'abonnement ?", missingFeatures: 'Quelle fonction vous a le plus manqué ?',
+      tooBuggy: 'Quel problème vous a le plus gêné ? Je veux le corriger.', tooSlow: "À quel moment l'app était-elle trop lente ?",
+      difficultToUse: "À quel moment l'app vous a-t-elle paru compliquée ?", other: "Si vous avez une minute : qu'est-ce qui vous a fait partir ?",
+      probleme: 'Est-ce ce problème qui vous a arrêté, ou autre chose ?',
+      jamais_demarre: "Qu'est-ce qui vous a manqué pour partir en tournée avec l'app ?" };
+// Les erreurs qui disent quelque chose de son expérience, et à partir de combien de fois.
+export const SIGNAUX = {
+  'Event-ImportExcelError': { min: 1, resume: 'import d’un fichier en échec' },
+  'Event-ImportCsvError': { min: 1, resume: 'import d’un fichier en échec' },
+  'Event-ImportGsheetError': { min: 1, resume: 'import de Google Sheets en échec' },
+  'Event-geocoderError': { min: 5, resume: 'adresses non trouvées' },
+  'contacts.contactbookIssue': { min: 3, resume: 'contacts du téléphone illisibles' },
+  'Event-emptyMapState': { min: 3, resume: 'carte restée vide' },
+};
+
+// La question : celle de sa réponse au questionnaire, sinon celle du problème vu, sinon la question ouverte.
+// Une réponse au questionnaire de plus de 60 jours ne parle plus de ce départ : elle n'est pas citée.
+export const QUESTIONNAIRE_JOURS = 60;
+export const reponseRecente = (d) => Boolean(d.questionnaire) && (!d.questionnaire.le || !d.calcule_le
+  || (new Date(d.calcule_le) - new Date(d.questionnaire.le)) <= QUESTIONNAIRE_JOURS * JOUR);
+
+// Sans réponse, la question part du plus grand écart aux gens du même métier (INT-EW-71) : un import raté, le problème ;
+// une tournée jamais démarrée, ce qui a manqué pour partir.
+const QUESTION_ECART = { import: 'probleme', demarrage_payant: 'jamais_demarre', demarrage_essai: 'jamais_demarre' };
+export function cleQuestion(d) {
+  if (d.questionnaire && reponseRecente(d)) return QUESTIONS[d.questionnaire.raison] ? d.questionnaire.raison : 'other';
+  const ecart = ecartsDe(d).find((e) => QUESTION_ECART[e.id] && (e.id !== 'import' || d.usage.signaux.length));
+  if (ecart) return QUESTION_ECART[ecart.id];
+  return d.usage.signaux.length ? 'probleme' : 'other';
+}
+
+
 // Le résumé pour écrire, en français pour le fondateur, sans aucune coordonnée.
 export function resumer(d, maintenant = new Date(`${d.calcule_le}T12:00:00Z`)) {
   const faits = [];
@@ -311,7 +346,7 @@ export function resumer(d, maintenant = new Date(`${d.calcule_le}T12:00:00Z`)) {
   if (d.questionnaire) faits.push(`Questionnaire de départ (${[jj(d.questionnaire.le), d.questionnaire.source ? `source : ${d.questionnaire.source}` : ''].filter(Boolean).join(', ')}) : ${RAISONS[d.questionnaire.raison] ?? d.questionnaire.raison}${d.questionnaire.texte ? ` ; il a écrit « ${d.questionnaire.texte} »` : ''}.`);
   else faits.push('Pas de réponse au questionnaire de départ.');
   faits.push(...ecarts.map(direEcart));
-  return { faits, ecarts: ecarts.map((e) => ({ id: e.id, ecart: e.ecart, source: `${e.repere.brique} ${e.repere.conclusion}` })), question: T.fr.questions[cleQuestion(d)], semaines: u.semaines, pays: d.pays, a_jour: direAJour(d.a_jour) };
+  return { faits, ecarts: ecarts.map((e) => ({ id: e.id, ecart: e.ecart, source: `${e.repere.brique} ${e.repere.conclusion}` })), question: QUESTIONS[cleQuestion(d)], semaines: u.semaines, pays: d.pays, a_jour: direAJour(d.a_jour) };
 }
 
 const heureParis = (iso) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -322,4 +357,3 @@ export function direAJour(a) {
   return { texte: `Données jusqu'au ${heureParis(a.base_jusqu_a)}${a.en_retard ? ' : la mise à jour de nuit est en retard.' : '.'}`, en_retard: Boolean(a.en_retard) };
 }
 
-export { brouillonResiliation, brouillonAvecTraduction } from './brouillons.mjs';

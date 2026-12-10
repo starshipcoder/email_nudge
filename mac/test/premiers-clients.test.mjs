@@ -8,7 +8,7 @@ import { cleUtilisateur, porteEnvoi } from '../envoi.mjs';
 import { MODELES, rendre } from '../modeles.mjs';
 import { preparer } from '../preparer.mjs';
 import { enEssai } from '../sortes.mjs';
-import { remettreAJour } from '../rerendre.mjs';
+import { texteDe } from '../modeles.mjs';
 import { EVENEMENTS_CLIENT, MESURE, groupeDe, lecteurClients, mesurer } from '../premiers-clients.mjs';
 
 const T = new Date('2026-12-07T10:00:00Z');
@@ -54,9 +54,8 @@ test('seuls les nouveaux du groupe e-mail sans aucun client, à partir de J2, le
   ];
   const { db, r, pc } = await passe(users, { clients: lecteur({ avec: ['r3'], illisibles: ['r5'] }) });
   assert.deepEqual(pc.map((a) => a.user_id), [E1]);
-  assert.equal(r.premiers_clients, 1);
-  assert.equal(r.premiers_clients_illisibles, 1);
-  const a = pc[0];
+  assert.equal(r.evitees['ajout de clients illisible'], 1);
+  const a = { ...pc[0], ...texteDe(pc[0], SIG) };
   assert.equal(a.statut, 'prete');
   assert.equal(a.sujet, MODELES.premiers_clients.fr[0]);
   assert.equal(a.corps, rendre('premiers_clients', 'fr', { signature: SIG }).corps);
@@ -102,7 +101,7 @@ test('le groupe sans e-mail n’a pas de bienvenue une fois la mesure commencée
   // Après : seulement le groupe e-mail ; un inscrit d'avant le début garde sa bienvenue.
   const pendant = await passe(users, { reglages: { experience_premiers_clients_debut: il_y_a(5) } });
   assert.deepEqual((await pendant.db.lister('crm_actions')).filter((a) => a.type === 'bienvenue').map((a) => a.user_id), [E1]);
-  assert.equal(pendant.r.groupe_sans_email, 1);
+  assert.equal(pendant.r.evitees['groupe sans e-mail'], 1);
   const vieux = await passe(users, { reglages: { experience_premiers_clients_debut: il_y_a(1) } });
   assert.equal((await vieux.db.lister('crm_actions')).filter((a) => a.type === 'bienvenue').length, 2);
   // À J2, rien pour le groupe sans e-mail.
@@ -204,14 +203,14 @@ test('le texte (fondateur, 08/12) : 6 langues, aucun lien ni liste, des adresses
   }
 });
 
-test('un modèle changé refait aussi l’e-mail des premiers clients déjà préparé', async () => {
+test('un modèle changé vaut tout de suite pour l’e-mail des premiers clients déjà préparé', async () => {
   const users = [{ id: E1, revenuecat_id: 'r1', locale: 'fr', created_at: il_y_a(49) }];
   const { db } = await passe(users);
   const avant = MODELES.premiers_clients.fr;
   MODELES.premiers_clients.fr = ['Nouveau sujet', 'Nouveau corps\n\n{{signature}}'];
   try {
-    assert.equal((await remettreAJour({ db, maintenant: T })).refaites, 1);
-    assert.equal((await db.lire('crm_actions', `premiers_clients__${cleUtilisateur(E1)}`)).sujet, 'Nouveau sujet');
+    // Le texte se rend depuis le modèle à l'affichage et à l'envoi : rien à refaire.
+    assert.equal(texteDe(await db.lire('crm_actions', `premiers_clients__${cleUtilisateur(E1)}`), SIG).sujet, 'Nouveau sujet');
   } finally { MODELES.premiers_clients.fr = avant; }
 });
 

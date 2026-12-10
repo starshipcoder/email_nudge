@@ -1,7 +1,9 @@
 // La seule porte d'envoi d'e-mails aux utilisateurs (spec : hephaistos, notes/spec-crm-2026-11-21.md, § 3.0 et § 4).
 // Tout envoi passe par envoyerAction : coupe-circuit, mode à blanc, anti-doublon, désinscription,
 // abonnement relu chez RevenueCat, écart de 72 h, plafond du jour, adresse de test.
-import { enEssai } from './sortes.mjs';
+import { enEssai, SORTES } from './sortes.mjs';
+import { ECART_HEURES, issue, lireAbonne, peutRecevoir, personne } from './regle.mjs';
+import { texteDe } from './modeles.mjs';
 import { createHash } from 'node:crypto';
 import { WHATSAPP, langueDe } from './langues.mjs';
 import { execFile } from 'node:child_process';
@@ -9,9 +11,6 @@ import { promisify } from 'node:util';
 
 const run = promisify(execFile);
 export const PLAFOND_JOUR = 90; // Resend gratuit : 100 par jour
-export const ECART_HEURES = 72;
-// La raison gardée sur une relance d'onboarding devenue inutile (BUG-EW-14), par la porte comme par la passe.
-export const RAISON_ONBOARDING_FINI = 'onboarding fini entre-temps';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const cleUtilisateur = (userId) => createHash('sha256').update(String(userId)).digest('hex').slice(0, 24);
@@ -71,44 +70,16 @@ export function piedDePage(langue, whatsapp) {
   return f ? `\n\n${WHATSAPP[langueDe(langue)](f.national, f.international)}` : '';
 }
 
-// Ce que RevenueCat dit de l'abonnement, réduit à ce qui décide un envoi.
-export function lireAbonne(abonne, maintenant) {
-  const subs = Object.values(abonne?.subscriber?.subscriptions ?? {});
-  const actifs = subs.filter((s) => s.expires_date && new Date(s.expires_date) > maintenant && !s.refunded_at);
-  const essai = actifs.find((s) => s.period_type === 'trial');
-  // Après un changement d'offre, deux abonnements payés coexistent : un seul qui court suffit à le dire payant (bilan du 25/11).
-  const payants = actifs.filter((s) => s.period_type !== 'trial');
-  const payant = payants.find((s) => !s.unsubscribe_detected_at) ?? payants[0];
-  return {
-    aucun: subs.length === 0,
-    // Un abonnement payé arrêté par la personne et déjà échu : toujours un résilié (l'e-mail garde ses 7 jours).
-    payant_parti: !payant && subs.some((s) => s.period_type !== 'trial' && s.unsubscribe_detected_at && !s.refunded_at),
-    essai_en_cours: Boolean(essai && !essai.unsubscribe_detected_at),
-    essai_fin: essai?.expires_date ?? null,
-    payant_annule: Boolean(payant && payant.unsubscribe_detected_at),
-    payant_actif: Boolean(payant && !payant.unsubscribe_detected_at),
-  };
-}
+// La règle et l'abonnement relu vivent dans regle.mjs ; ils restent lisibles d'ici.
+export { gardeFouType, lireAbonne, RAISON_ONBOARDING_FINI, ECART_HEURES } from './regle.mjs';
 
 // L'offre interdite dans l'e-mail de résiliation (EW-105) : l'app Boxy ou un lien vers un store, dans le sujet ou le corps.
+// À juger sur le texte rendu (modeles.mjs, `texteDe`) : le texte gardé sur l'action peut dater d'avant.
 export const offreDansDepart = (a) => a?.type === 'resiliation' && /\bboxy\b|apps\.apple\.com|play\.google\.com/i.test(`${a.sujet ?? ''}\n${a.corps ?? ''}`);
 
-// Le garde-fou propre à chaque type d'envoi, d'après l'abonnement relu juste avant.
-export function gardeFouType(type, ab, maintenant, filtre = null) {
-  if (type === 'essai_j2') {
-    if (!ab.essai_en_cours || ab.payant_actif) return 'déjà payé ou annulé';
-    // Apple peut prélever dans les 24 h avant la fin : après, le rappel ne sert plus (bilan du 25/11).
-    if (new Date(ab.essai_fin).getTime() - maintenant.getTime() < 24 * 3600 * 1000) return 'trop tard';
-  }
-  if (type === 'resiliation' && !ab.payant_annule && !ab.payant_parti) return 'plus résilié';
-  if (type === 'essai_annule' && (ab.essai_en_cours || ab.payant_actif)) return 'a repris son essai ou payé';
-  if (type === 'onboarding' && !ab.aucun) return 'déjà abonné';
-  // Une campagne visait un public à sa préparation : il est relu avant chaque envoi (audit du 22/11).
-  if (['campagne', 'campagne_relance'].includes(type) && filtre === 'payants' && !ab.payant_actif) return 'plus payant';
-  if (['campagne', 'campagne_relance'].includes(type) && filtre === 'essais' && !ab.essai_en_cours) return 'plus en essai';
-  // Les commerciaux partis (EW-98) : pas à qui a repris un essai ou paie depuis la préparation.
-  if (['campagne', 'campagne_relance'].includes(type) && filtre === 'commerciaux_partis' && (ab.payant_actif || ab.essai_en_cours)) return 'abonné entre-temps';
-  return null;
+// Les autres actions de la personne : la requête filtrée si la base la sait, sinon toute la collection (BUG-EW-16).
+export async function actionsDe(db, userId) {
+  return db.chercher ? db.chercher('crm_actions', 'user_id', userId) : (await db.lister('crm_actions')).filter((a) => a.user_id === userId);
 }
 
 const debutJourParis = (d) => {
@@ -136,12 +107,14 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       if (!action) return { statut: 'bloquee', raison: 'action introuvable' };
       const user = await db.lire('users', action.user_id);
       const fiche = (await db.lire('crm_fiches', cleUtilisateur(action.user_id))) ?? {};
-      const texte = `${action.corps}${piedDePage(action.langue ?? user?.locale, reglages.whatsapp)}`;
+      // Le texte se rend ici depuis le modèle, sauf s'il a été modifié à la main (modeles.mjs, `texteDe`).
+      const rendu = texteDe(action, reglages.signature);
+      const texte = `${rendu.corps}${piedDePage(action.langue ?? user?.locale, reglages.whatsapp)}`;
 
       if (canal === 'test_moi') {
         if (reglages.a_blanc !== false) return { statut: 'a_blanc', raison: 'essai à blanc' };
         await envoyerResend({ from: reglages.expediteur, to: reglages.adresse_test, reply_to: reglages.repondre_a,
-          subject: `[ESSAI] ${action.sujet}`, text: texte }, `${actionId}__essai__${t.getTime()}`);
+          subject: `[ESSAI] ${rendu.sujet}`, text: texte }, `${actionId}__essai__${t.getTime()}`);
         await db.ajouter('crm_journal', { le: t, quoi: `essai envoyé à l'adresse de test (${action.type})`, rc: user?.revenuecat_id ?? null });
         return { statut: 'envoye', raison: 'adresse de test' };
       }
@@ -155,7 +128,7 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       if (action.a_verifier) return { statut: 'bloquee', raison: `à vérifier : ${action.a_verifier}` };
       // Un seul e-mail, sans offre, à qui résilie (fondateur, 09/12, EW-105) : un texte qui la porte encore (modifié à la
       // main, ou préparé avant) attend d'être corrigé ; l'action reste prête.
-      if (offreDansDepart(action)) return { statut: 'bloquee', raison: 'offre dans l’e-mail de départ' };
+      if (offreDansDepart({ ...action, ...rendu })) return { statut: 'bloquee', raison: 'offre dans l’e-mail de départ' };
       // Le verrou d'envoi. Après une erreur de Resend, ou un envoi coupé en route depuis plus de 10 minutes (moins de
       // 23 h : la clé d'idempotence de Resend dure 24 h, un second essai ne fait pas de double), on peut réessayer.
       const verrou = await db.lire('crm_envois', actionId);
@@ -163,63 +136,35 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       const reprise = Boolean(verrou) && (verrou.statut === 'erreur' || verrou.statut === 'a_blanc'
         || (verrou.statut === 'en_cours' && age > 10 * 60000 && age < 23 * 3600000));
       if (verrou && !reprise) return bloquer(action, verrou.statut === 'en_cours' && age >= 23 * 3600000 ? 'envoi coupé il y a plus de 23 h : vérifier dans Resend' : 'déjà envoyé', false);
-      if (fiche.desinscrit) return bloquer(action, 'désinscrit', true);
-      // L'adresse arrêtée, quelle que soit sa casse ou la fiche qui la porte : les fiches sont relues ici, pour qu'un
-      // « STOP » du relais Gmail (qui n'écrit qu'une fiche) bloque l'autre fiche de la même adresse avant toute passe.
+      // La règle unique (regle.mjs), avec tout ce qu'on sait : les fiches sont relues ici, pour qu'un « STOP » du relais
+      // Gmail (qui n'écrit qu'une fiche) bloque l'autre fiche de la même adresse avant toute passe.
       const arretees = await adressesArretees(db, await db.lister('crm_fiches'));
-      if (arretees.has(cleAdresse(action.user_id)) || (user && arretees.has(cleAdresse(user.id)))) return bloquer(action, 'désinscrit', true);
-      // Un rebond chez Resend (livraison.mjs) : l'adresse ne reçoit pas, on ne lui écrit plus.
-      if (fiche.adresse_invalide) return bloquer(action, 'adresse en rebond', true);
-      if (!user || !EMAIL.test(user.id)) return bloquer(action, "pas d'adresse", true);
-      if (action.type === 'campagne_relance') {
-        const membre = await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`);
-        if (!membre || ['repondu', 'exclu'].includes(membre.statut)) return bloquer(action, 'a répondu', true);
-        // Une réponse arrivée par Gmail ou notée à la main après l'envoi de la campagne vaut réponse.
-        if (fiche.a_repondu_le && membre.envoye_le && new Date(fiche.a_repondu_le) > new Date(membre.envoye_le)) return bloquer(action, 'a répondu', true);
-      }
-      // Les commerciaux partis (fondateur, 08/12, EW-98) : pas à qui a répondu au questionnaire de départ de l'app ou à
-      // un e-mail d'Iris, même après la préparation de la campagne.
-      if (action.type === 'campagne' && action.filtre === 'commerciaux_partis') {
-        const membre = await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`);
-        if (fiche.a_repondu_le || membre?.statut === 'repondu') return bloquer(action, 'a déjà répondu', true);
-        if (user.churn_survey_reason || user.churn_survey_answered_at) return bloquer(action, 'a répondu au questionnaire de départ', true);
-      }
-      // Une seule résiliation par personne (Q-EW-63) : si une autre est déjà partie, celle-ci ne part pas.
-      if (action.type === 'resiliation' && (await db.lister('crm_actions'))
-        .some((a) => a.id !== action.id && a.type === 'resiliation' && a.user_id === action.user_id && a.statut === 'envoyee')) {
-        return bloquer(action, 'déjà écrit à son départ', true);
-      }
+      // EW-98 : le membre se relit aussi pour une campagne aux commerciaux partis (« a déjà répondu »).
+      const membre = action.type === 'campagne_relance' || (action.type === 'campagne' && action.filtre === 'commerciaux_partis') ? await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`) : undefined;
+      const p = personne({ userId: action.user_id, user: user ?? null, fiches: new Map([[cleUtilisateur(action.user_id), fiche]]), arretees,
+        actions: await actionsDe(db, action.user_id), action, membre });
+      const refuser = (raison) => (issue(raison) === 'bloquee' ? bloquer(action, raison, true)
+        : db.ecrire('crm_actions', action.id, { statut: 'expiree', raison, maj_le: t }).then(() => ({ statut: 'bloquee', raison })));
+      let raison = peutRecevoir(p, action.type, t);
+      if (raison) return refuser(raison);
       if (action.echeance && t > new Date(action.echeance)) {
         await db.ecrire('crm_actions', action.id, { statut: 'expiree', maj_le: t });
         return { statut: 'bloquee', raison: 'trop tard' };
       }
-      // BUG-EW-14 (fondateur, 07/12) : la relance d'onboarding dit « sans aller jusqu'au bout ». La fiche Firebase est
-      // relue ci-dessus, juste avant l'envoi : si la personne a fini l'onboarding depuis, le texte serait faux, elle expire.
-      if (action.type === 'onboarding' && user.onboarding_complete === true) {
-        await db.ecrire('crm_actions', action.id, { statut: 'expiree', raison: RAISON_ONBOARDING_FINI, maj_le: t });
-        return { statut: 'bloquee', raison: RAISON_ONBOARDING_FINI };
-      }
+      // L'abonnement relu chez RevenueCat juste avant l'envoi ; « ancien » s'y lit aussi.
       const campagneCiblee = ['campagne', 'campagne_relance'].includes(action.type) && ['payants', 'essais', 'commerciaux_partis'].includes(action.filtre);
-      if (['essai_j2', 'resiliation', 'essai_annule', 'onboarding'].includes(action.type) || campagneCiblee) {
-        if (!user.revenuecat_id) return bloquer(action, "pas d'identifiant RevenueCat", true);
-        const raison = gardeFouType(action.type, lireAbonne(await lireRevenueCat(user.revenuecat_id), t), t, action.filtre ?? null);
-        if (raison) return bloquer(action, raison, true);
-      }
-      // EW-72 : l'e-mail des premiers clients laisse la place au rappel de fin d'essai, qui part dès 60 h avant la fin et ne
-      // retient pas l'écart de 72 h : relu chez RevenueCat, il ne part pas à moins de 60 + 72 h de la fin d'un essai.
-      if (action.type === 'premiers_clients') {
-        if ((await db.lister('crm_actions')).some((a) => a.type === 'essai_j2' && a.user_id === action.user_id && ['prete', 'reportee', 'envoyee'].includes(a.statut))) {
-          return bloquer(action, "rappel de fin d'essai proche", true);
-        }
-        if (user.revenuecat_id) {
-          const ab = lireAbonne(await lireRevenueCat(user.revenuecat_id), t);
-          if (ab.essai_en_cours && new Date(ab.essai_fin).getTime() - t.getTime() < (60 + ECART_HEURES) * 3600 * 1000) return bloquer(action, "rappel de fin d'essai proche", true);
-        }
+      const exige = SORTES[action.type]?.revenuecat || campagneCiblee;
+      if (exige && !user.revenuecat_id) return bloquer(action, "pas d'identifiant RevenueCat", true);
+      if (user.revenuecat_id && (exige || SORTES[action.type]?.regles.some((r) => ['ancien', 'abonnement'].includes(r)))) {
+        p.revenuecat = await lireRevenueCat(user.revenuecat_id);
+        p.abonne = lireAbonne(p.revenuecat, t);
+        raison = peutRecevoir(p, action.type, t);
+        if (raison) return refuser(raison);
       }
       // « Ton bug est corrigé » répond à sa demande, et le rappel de fin d'essai a un moment qui ne se repousse pas
       // (bilan du 25/11) : l'écart de 72 h ne les retient pas. L'essai annulé non plus (fondateur, 08/12 : « si la
       // personne annule, il faut lui envoyer un message rapidement »).
-      if (!['bug_corrige', 'essai_j2', 'essai_annule'].includes(action.type) && fiche.dernier_envoi_le && t.getTime() - new Date(fiche.dernier_envoi_le).getTime() < ECART_HEURES * 3600 * 1000) {
+      if (!SORTES[action.type]?.sans_ecart && fiche.dernier_envoi_le && t.getTime() - new Date(fiche.dernier_envoi_le).getTime() < ECART_HEURES * 3600 * 1000) {
         return { statut: 'bloquee', raison: 'trop tôt' };
       }
       const depuis = debutJourParis(t);
@@ -230,7 +175,7 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       const test = Boolean(user.is_test_user || fiche.test);
       const destinataire = test ? reglages.adresse_test : user.id;
       const champsVerrou = { le: t, statut: 'en_cours', type: action.type, rc: user.revenuecat_id ?? null,
-        destinataire_reel: test ? 'adresse_test' : 'utilisateur', sujet: action.sujet, texte };
+        destinataire_reel: test ? 'adresse_test' : 'utilisateur', sujet: rendu.sujet, texte };
       if (reglages.a_blanc !== false) {
         // À blanc : noté, mais l'action reste prête et rien ne compte comme envoyé (ni l'écart de 72 h, ni une relance).
         await db.ecrire('crm_envois', actionId, { ...champsVerrou, statut: 'a_blanc' });
@@ -247,7 +192,7 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       const envoiAvant = fiche.dernier_envoi_le ?? null;
       await db.ecrire('crm_fiches', cleUtilisateur(action.user_id), { user_id: action.user_id, dernier_envoi_le: t, maj_le: t });
       try {
-        const { id } = await envoyerResend({ from: reglages.expediteur, to: destinataire, reply_to: reglages.repondre_a, subject: action.sujet, text: texte }, actionId);
+        const { id } = await envoyerResend({ from: reglages.expediteur, to: destinataire, reply_to: reglages.repondre_a, subject: rendu.sujet, text: texte }, actionId);
         await db.ecrire('crm_envois', actionId, { statut: 'envoye', resend_id: id ?? null });
         await db.ecrire('crm_actions', actionId, { statut: 'envoyee', maj_le: t });
         return { statut: 'envoye' };

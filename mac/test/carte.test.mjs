@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { ARBRE, POUR_TOUS, SCENARIOS, arbreTexte, carte, dossierFictif, etatA, etapesDatees, fauxResend, feuilles, markdown } from '../carte.mjs';
 import { MODELES, rendre } from '../modeles.mjs';
-import { DEPART, ESSAI_COURT, ESSAI_REPONSE, T, brouillonAvecTraduction, brouillonEssaiAnnule } from '../brouillons.mjs';
+import { DEPART, ESSAI_COURT, ESSAI_REPONSE } from '../modeles.mjs';
 import { dossierDe, resumer } from '../dossier.mjs';
 
 const ATTENDUE = fileURLToPath(new URL('../carte-attendue.md', import.meta.url));
@@ -24,6 +24,7 @@ test('chaque modèle et chaque brouillon apparaît dans au moins un scénario', 
     bienvenue: emails.some((m) => m.type === 'bienvenue' && fr(m) === rendre('bienvenue', 'fr', { signature: 'Harold' }).corps),
     bienvenue_livreur: emails.some((m) => m.type === 'bienvenue' && fr(m) === rendre('bienvenue_livreur', 'fr', { signature: 'Harold' }).corps),
     premiers_clients: emails.some((m) => m.type === 'premiers_clients' && fr(m) === rendre('premiers_clients', 'fr', { signature: 'Harold' }).corps),
+    onboarding: emails.some((m) => m.type === 'onboarding' && fr(m) === rendre('onboarding', 'fr', { signature: 'Harold' }).corps),
     bug_corrige: emails.some((m) => m.type === 'bug_corrige' && fr(m).startsWith(MODELES.bug_corrige.fr[1].split('{{')[0])),
     DEPART: emails.some((m) => m.type === 'resiliation' && (fr(m).includes(DEPART.fr.ligne) || fr(m).includes(DEPART.fr.merci))),
     ESSAI_COURT: emails.some((m) => m.type === 'essai_annule' && fr(m).includes(ESSAI_COURT.fr.corps)),
@@ -102,7 +103,7 @@ test('chaque scénario donne le résultat annoncé par son étiquette', () => {
   }
 });
 
-test('le dossier fictif a les clés du vrai dossier, et les brouillons le lisent', () => {
+test('le dossier fictif a les clés du vrai dossier, et le résumé le lit', () => {
   // Le vrai dossier, sur une base Mixpanel en mémoire et vide de toute donnée réelle (comme test/dossier.test.mjs).
   const mp = new DatabaseSync(':memory:');
   mp.exec(`CREATE TABLE evenements (id TEXT, proprietes TEXT);
@@ -116,10 +117,9 @@ test('le dossier fictif a les clés du vrai dossier, et les brouillons le lisent
   for (const k of ['usage', 'abonnement', 'parcours', 'a_jour']) assert.deepEqual(cles(fictif[k]), cles(vrai[k]), k);
   for (const k of ['onboarding', 'tournees']) assert.deepEqual(cles(fictif.parcours[k]), cles(vrai.parcours[k]), `parcours.${k}`);
   assert.deepEqual(cles(fictif.questionnaire), ['le', 'raison', 'source', 'texte']);
-  // Depuis le 26/11, l'essai annulé ne lit plus le dossier ; la résiliation, si.
-  assert.match(brouillonAvecTraduction(fictif, 'fr', 'Harold').corps, /trop cher/);
-  assert.match(brouillonAvecTraduction(fictif, 'de', 'Harold').traduction_fr.corps, /6 tournées/);
-  assert.ok(resumer(fictif, new Date(t)).faits.length);
+  const faits = resumer(fictif, new Date(t)).faits.join(' ');
+  assert.match(faits, /trop cher/);
+  assert.match(faits, /6 tournées/);
 });
 
 test('le faux Resend refuse tout appel hors d’un scénario, et toute adresse réelle', async () => {

@@ -14,15 +14,13 @@ import { bugs, retoursSentry } from './bugs.mjs';
 import { versionsEnVente } from './versions.mjs';
 import { dossierDe, fermerSources, ouvrirSources, resumer } from './dossier.mjs';
 import { dansLaFenetre, envoisAuto, heureParis } from './auto.mjs';
-import { brouillonDepart, brouillonEssaiAnnule } from './brouillons.mjs';
 import { direSource, langueDePersonne } from './langues.mjs';
 import { ligneGestesDHier, veilleur, veilleurGestes } from './notif.mjs';
 import { estGros, preparerContacts, questionsDe } from './contacter.mjs';
-import { remettreAJour } from './rerendre.mjs';
 import { relireLivraisons, resendLecture } from './livraison.mjs';
 import { envoyerNtfy } from './notif.mjs';
 import { cleUtilisateur } from './envoi.mjs';
-import { apercuBienvenue, apercuPremiersClients } from './modeles.mjs';
+import { apercuBienvenue, apercuPremiersClients, suiteDepart, suiteEssai } from './modeles.mjs';
 import { garderMesure, lecteurClients } from './premiers-clients.mjs';
 import { carte as carteDesEmails } from './carte.mjs';
 import { execFile } from 'node:child_process';
@@ -60,14 +58,15 @@ export async function passeDuMac(db) {
       const enRetard = !sources.fin || Date.now() - sources.fin * 1000 > 36 * 3600000;
       // EW-72 : qui a ajouté un client, lu dans la base Mixpanel du Mac, pour l'e-mail des premiers clients et sa mesure.
       const clientsEntre = lecteurClients(sources, new Date());
-      const r = await preparer({ db, faits, tournees: tourneesPar(lecteur, carte), maintenant: new Date(), dossierPour, clientsEntre });
+      // RevenueCat dit dès l'inscription qui est un ancien utilisateur (regle.mjs) ; Mixpanel en secours.
+      const r = await preparer({ db, faits, tournees: tourneesPar(lecteur, carte), maintenant: new Date(), dossierPour, clientsEntre, lireRevenueCat: lireCompte });
       try {
         const m = await garderMesure({ db, clientsEntre, maintenant: new Date(), finBaseMs: sources.fin ? sources.fin * 1000 : null });
         r.mesure_premiers_clients = { email: m.email.n, sans_email: m.sans_email.n, ecart_points: m.ecart_points };
       } catch (e) { r.mesure_premiers_clients = `erreur : ${e.message}`; }
-      // Piste 4 (EW-46) : la relance d'onboarding abandonné et les gros utilisateurs à contacter, prêtes, jamais envoyées d'ici.
+      // Piste 4 (EW-46) : la relance d'onboarding abandonné, prête, jamais envoyée d'ici.
       let contacts;
-      try { contacts = await preparerContacts({ db, dossierPour, maintenant: new Date() }); } catch (e) { contacts = { erreur: e.message }; }
+      try { contacts = await preparerContacts({ db, dossierPour, maintenant: new Date(), lireRevenueCat: lireCompte }); } catch (e) { contacts = { erreur: e.message }; }
       if (contacts.erreurs) r.erreurs = (r.erreurs ?? 0) + contacts.erreurs;
       return { ...r, contacts, par_fiche: parFiche.length, base_jusqu_a: sources.fin ? new Date(sources.fin * 1000).toISOString() : null, base_en_retard: enRetard };
     } finally { fermerSources(sources); }
@@ -206,10 +205,10 @@ export function application(s, { port, porte = null, preparerMaintenant = null, 
         if (!signature) throw new Error('Régler la signature d’abord.');
         const u = await db.lire('users', a.user_id);
         const l = langueDePersonne({ locale: u?.locale, pays: d.pays, choix: (await db.lire('crm_fiches', cleUtilisateur(a.user_id)))?.langue });
-        const { sujet, corps, traduction_fr } = (a.type === 'essai_annule' ? brouillonEssaiAnnule : brouillonDepart)(d, l.langue, signature, { store: a.store ?? null });
-        await db.ecrire('crm_actions', a.id, { sujet, corps, traduction_fr: traduction_fr ?? null, langue: l.langue, langue_source: l.source,
-          a_retraduire: false, variante: 'dossier', resume: resumer(d), maj_le: new Date() });
-        return json(res, 200, await db.lire('crm_actions', a.id));
+        // Refaire : la suite de sa réponse et sa langue sont relues ; le texte se rend de nouveau depuis le modèle.
+        await db.ecrire('crm_actions', a.id, { suite: (a.type === 'resiliation' ? suiteDepart : suiteEssai)(d, a.store ?? null) ?? 'aucune', langue: l.langue, langue_source: l.source,
+          sujet: null, corps: null, traduction_fr: null, modifie_a_la_main: false, a_retraduire: false, variante: 'dossier', resume: resumer(d), maj_le: new Date() });
+        return json(res, 200, await s.action(a.id));
       }
       if (route === 'POST /api/langue') {
         const { id, langue } = await lireCorps(req);
@@ -347,12 +346,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const problemes = [];
       // EW-104 : le public des actions de campagne prêtes ou reportées est relu ; hors public, elles expirent avec leur raison.
       try { r.public_campagnes = await camp.relire(); } catch (e) { r.public_campagnes = `erreur : ${e.message}`; problemes.push(`public des campagnes : ${e.message}`); }
-      // EW-95 : un modèle changé refait le texte des e-mails déjà préparés (sauf ceux modifiés à la main), avant tout envoi
-      // automatique. La passe tourne aussi au démarrage du service.
-      try {
-        r.textes = await remettreAJour({ db });
-        if (r.textes.erreurs) problemes.push(`${r.textes.erreurs} texte(s) préparé(s) non refait(s)`);
-      } catch (e) { r.textes = `erreur : ${e.message}`; problemes.push(`textes préparés : ${e.message}`); }
       if (r.erreurs) problemes.push(`${r.erreurs} action(s) non créée(s)`);
       if (r.raison) problemes.push(r.raison);
       if (r.base_en_retard) problemes.push('base Mixpanel en retard');

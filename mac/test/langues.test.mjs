@@ -5,7 +5,10 @@ import { cleUtilisateur, porteEnvoi } from '../envoi.mjs';
 import { preparer } from '../preparer.mjs';
 import { LANGUES, direSource, langueDePersonne } from '../langues.mjs';
 import { MODELES, rendre } from '../modeles.mjs';
-import { T, brouillonAvecTraduction } from '../brouillons.mjs';
+import { DEPART, ESSAI_COURT, ESSAI_REPONSE, suiteEssai, texteDe, texteDepart, texteEssaiAnnule } from '../modeles.mjs';
+// L'e-mail d'essai annulé ou de résiliation : la suite de sa réponse au questionnaire, puis le texte du modèle.
+const brouillonEssaiAnnule = (d, l, sig, { store = null } = {}) => texteEssaiAnnule(suiteEssai(d, store), l, sig);
+const brouillonDepart = (d, l, sig, { store = null } = {}) => texteDepart(suiteEssai(d, store), l, sig);
 
 const T0 = new Date('2026-12-02T10:00:00Z');
 const h = (n) => T0.getTime() + n * 3600000;
@@ -33,8 +36,9 @@ test('un inscrit sans langue vu en France reçoit son rappel en français ; vu e
   assert.equal(a.langue_source, 'pays');
   assert.equal(a.traduction_fr, undefined);
   assert.equal(b.langue, 'de');
-  assert.match(b.corps, /^Hallo,\n\nich hoffe, Easy Way gefällt Ihnen\./);
-  assert.match(b.traduction_fr.corps, /^Bonjour,\n\nJ'espère qu'Easy Way vous plaît\./);
+  const texte = texteDe(b, 'Prénom');
+  assert.match(texte.corps, /^Hallo,\n\nich hoffe, Easy Way gefällt Ihnen\./);
+  assert.match(texte.traduction_fr.corps, /^Bonjour,\n\nJ'espère qu'Easy Way vous plaît\./);
 });
 
 test('le choix sur la fiche passe avant le pays', async () => {
@@ -74,17 +78,9 @@ test('chaque modèle et chaque brouillon existe dans les six langues, sans trou'
       assert.ok(r.sujet && !/\{\{/.test(r.corps), `${nom} ${l}`);
     }
   }
-  const d = { questionnaire: { raison: 'tooExpensive', texte: '' }, usage: { tournees: 4, premier_jour: '2026-10-01', dernier_jour: '2026-10-20', zones: [], signaux: [{ nom: 'Event-geocoderError' }] } };
-  for (const l of LANGUES) {
-    assert.ok(T[l], l);
-    const b = brouillonAvecTraduction(d, l, 'S');
-    assert.equal((b.corps.match(/\?/g) ?? []).length, 1, l);
-    if (l !== 'fr') assert.match(b.traduction_fr.corps, /trop cher/);
-  }
 });
 
 test('le texte court de l’essai annulé existe dans les six langues, sans question ni lien, signé', async () => {
-  const { ESSAI_COURT, brouillonEssaiAnnule } = await import('../brouillons.mjs');
   for (const l of LANGUES) {
     const b = brouillonEssaiAnnule({ questionnaire: null }, l, 'Prénom');
     assert.ok(ESSAI_COURT[l], l);
@@ -137,7 +133,6 @@ test('bilan du 25/11 : le jour de fin se dit à l’heure du pays de la personne
 
 // Fondateur, 26/11 : une réponse par objection du questionnaire ; Boxy seulement aux livreurs sur iPhone.
 test('essai annulé : une suite par réponse au questionnaire, dans les six langues', async () => {
-  const { brouillonEssaiAnnule, ESSAI_REPONSE } = await import('../brouillons.mjs');
   const dossier = (raison, metier = null) => ({ questionnaire: { raison, texte: '', le: '2026-12-01' }, calcule_le: '2026-12-02',
     usage: { metier }, parcours: { onboarding: { metier } } });
   const fr = (d, o) => brouillonEssaiAnnule(d, 'fr', 'Harold', o).corps;
@@ -166,7 +161,6 @@ test('essai annulé : une suite par réponse au questionnaire, dans les six lang
 
 // Fondateur, 26/11 : la résiliation suit l'essai annulé ; sans réponse, « Qu'est-ce qui vous a fait arrêter ? » (version A).
 test('résiliation : la suite de sa réponse, sinon une ligne, dans les six langues, sans son usage', async () => {
-  const { brouillonDepart, DEPART } = await import('../brouillons.mjs');
   const d = (raison, metier = 'commercial') => ({ questionnaire: { raison, texte: 'Pas de tournée sur plusieurs jours', le: '2026-12-01' }, calcule_le: '2026-12-02',
     usage: { metier, tournees: 9, signaux: [{ nom: 'Event-geocoderError' }] }, parcours: { onboarding: { metier } } });
   const fr = (x, o) => brouillonDepart(x, 'fr', 'Harold', o).corps;

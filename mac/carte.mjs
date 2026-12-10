@@ -12,6 +12,7 @@ import { preparerContacts } from './contacter.mjs';
 import { bugs } from './bugs.mjs';
 import { ZONES, RAISONS, questionnaireDeFiche } from './dossier.mjs';
 import { LANGUES, NOMS_LANGUES, direSource } from './langues.mjs';
+import { avecTexte } from './modeles.mjs';
 
 const H = 3600000;
 const JOUR = 24 * H;
@@ -196,7 +197,9 @@ export const SCENARIOS = [
       { j: 1, h: '10:00', fait: 'bug_signale', texte: 'Impossible d’importer mon fichier' },
       { j: 2, h: '10:00', fait: 'bug_note', titre: 'l’import d’un fichier Excel échouait', version: '7.6.9' },
       { j: 3, h: '07:00', fait: 'en_vente', plateforme: 'ios', version: '7.6.9' }, { j: 7, fait: 'converti' }],
-    attendu: { bienvenue: 'envoyé', essai_j2: 'bloqué : adresse en rebond', bug_corrige: 'bloqué : adresse en rebond' } },
+    attendu: { bienvenue: 'envoyé', essai_j2: 'rien de préparé', bug_corrige: 'rien de préparé' },
+    rien: { essai_j2: 'adresse en rebond : la règle unique ne le prépare plus (09/12), la porte le refuserait aussi',
+      bug_corrige: 'adresse en rebond : la règle unique ne le prépare plus (09/12), la porte le refuserait aussi' } },
   { id: 'bienvenue-rappel-annulation', titre: 'Bienvenue, rappel, puis annulation', cas: [2, 5, 45],
     condition: 'S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel.',
     etapes: [{ j: 0, h: '08:00', fait: 'inscription' }, { j: 0, fait: 'essai' }, { j: 6, h: '10:00', fait: 'annule' }],
@@ -266,6 +269,26 @@ export const SCENARIOS = [
     dossier: { metier: 'livreur' },
     etapes: [{ j: 0, h: '08:00', fait: 'inscription' }],
     attendu: { bienvenue: 'envoyé' } },
+  // Les défauts déjà corrigés, rejoués par la règle unique (bilan des e-mails d'Iris, 09/12).
+  { id: 'ancien-connu-de-revenuecat', titre: 'Ancien abonné qui recrée un compte, inconnu de Mixpanel', cas: [2, 4],
+    condition: 'Abonné en janvier 2025 sous le même identifiant RevenueCat ; recrée un compte sans repasser l’onboarding ; pas relié à Mixpanel.',
+    dossier: null,
+    etapes: [{ j: -700, h: '10:00', fait: 'achat' }, { j: 0, h: '08:00', fait: 'inscription', onboarding_fini: false }], jusqu_a: 15,
+    attendu: { bienvenue: 'rien de préparé', onboarding: 'rien de préparé' },
+    rien: { bienvenue: 'ancien utilisateur : RevenueCat le connaît depuis plus de 7 jours avant l’inscription, sans attendre Mixpanel',
+      onboarding: 'ancien utilisateur : RevenueCat le connaît depuis plus de 7 jours avant l’inscription, sans attendre Mixpanel' } },
+  { id: 'bienvenue-apres-un-autre-email', titre: 'Bienvenue encore en attente quand l’essai est annulé', cas: [2, 12],
+    condition: 'S’inscrit et démarre un essai ; la bienvenue est en essai ; annule le lendemain : l’e-mail d’essai annulé part.',
+    reglages: { en_essai: ['bienvenue'] },
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }, { j: 0, fait: 'essai' }, { j: 1, h: '10:00', fait: 'annule' }],
+    attendu: { bienvenue: 'expiré (retenu avant : en essai : ne part pas aux utilisateurs)', essai_annule: 'envoyé' },
+    remarque: 'BUG-EW-18 : la bienvenue sort d’« Aujourd’hui » à la passe qui suit l’annulation (raison « parti »), au lieu de partir après l’e-mail d’essai annulé.' },
+  { id: 'bienvenue-avant-le-lien', titre: 'Bienvenue préparée avant que le relevé de nuit relie l’historique', cas: [2],
+    condition: 'S’inscrit le matin ; la bienvenue est en essai ; la nuit suivante, le relevé Mixpanel le relie à un usage de 2025.',
+    reglages: { en_essai: ['bienvenue'] }, dossier: { premier_jour: '2025-07-10', tournees: 40, relie_a: 1 },
+    etapes: [{ j: 0, h: '08:00', fait: 'inscription' }],
+    attendu: { bienvenue: 'expiré (retenu avant : en essai : ne part pas aux utilisateurs)' },
+    remarque: '09/12 : préparée avant le lien, elle sort d’« Aujourd’hui » dès la passe qui suit le relevé (raison « ancien utilisateur »).' },
   { id: 'bienvenue-en-essai', titre: 'Bienvenue « en essai » (le réglage par défaut)', cas: [47],
     condition: 'S’inscrit ; la bienvenue est en essai, comme le veut le réglage par défaut.',
     reglages: { en_essai: ['bienvenue'] },
@@ -479,8 +502,10 @@ export function dossierFictif(sc, e, t) {
   const paiements = e.faits.filter((f) => ['rc_trial_converted_event', 'rc_initial_purchase_event', 'rc_renewal_event'].includes(f.nom));
   const essai = e.faits.find((f) => f.nom === 'rc_trial_started_event');
   const resilie = e.faits.filter((f) => f.nom === 'rc_cancellation_event').at(-1);
+  // `relie_a` : le jour où le relevé de nuit relie la personne à Mixpanel ; avant, son dossier n'est pas relié.
+  const lie = o.relie_a === undefined || t >= debutDe(sc) + o.relie_a * JOUR;
   return {
-    rc: rcDe(sc), personne: `p_${sc.id}`, lie: true, pays: o.pays ?? null, questionnaire: questionnaireDeFiche(e.user),
+    rc: rcDe(sc), personne: `p_${sc.id}`, lie, pays: o.pays ?? null, questionnaire: questionnaireDeFiche(e.user),
     usage: { metier: o.metier ?? 'commercial', premier_jour: o.premier_jour ?? jourIso(debutDe(sc)), jours_actifs: o.jours_actifs ?? 8, dernier_jour: jourIso(t - JOUR),
       tournees: n, semaines: o.semaines ?? [0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 2], signaux: o.signaux ?? [], zones,
       zones_jamais: ZONES.filter((z) => !zones.some((x) => x.zone === z)) },
@@ -619,8 +644,8 @@ export async function derouler(sc, { langue = null } = {}) {
     // La base Mixpanel du Mac reçoit chaque nuit la veille ; la fiche Firebase dit une annulation en temps réel (EW-55).
     const visibles = e.faits.filter((f) => debutDuJour(f.temps) < debutDuJour(t) && f.temps >= t - 30 * JOUR);
     const parFiche = await faitsDesFiches(await db.lister('users'), lireRevenueCat, new Date(t));
-    const r = await preparer({ db, faits: [...visibles, ...parFiche], tournees, maintenant: new Date(t), dossierPour, clientsEntre });
-    await preparerContacts({ db, dossierPour, maintenant: new Date(t) });
+    const r = await preparer({ db, faits: [...visibles, ...parFiche], tournees, maintenant: new Date(t), dossierPour, clientsEntre, lireRevenueCat });
+    await preparerContacts({ db, dossierPour, maintenant: new Date(t), lireRevenueCat });
     await bg.preparer();
     for (const s of r.sans_inscrit ?? []) {
       if (prevenus.has(s.id)) continue;
@@ -663,7 +688,8 @@ export async function derouler(sc, { langue = null } = {}) {
     }
   }
 
-  const actions = await db.lister('crm_actions');
+  // Le texte de chaque e-mail, rendu depuis son modèle comme à l'affichage et à l'envoi (modeles.mjs, `texteDe`).
+  const actions = (await db.lister('crm_actions')).map((a) => avecTexte(a, SIGNATURE));
   return { chronologie, actions, suivi, envois: resend.envois, bugs: await db.lister('crm_bugs') };
 }
 

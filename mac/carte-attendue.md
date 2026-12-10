@@ -316,7 +316,7 @@ Exemple : scénario « Onboarding abandonné ».
 - Les rebonds sont posés sur la fiche par le scénario : la lecture des retours de Resend (`livraison.mjs`) n’est pas simulée.
 - La ligne WhatsApp ajoutée à l’envoi n’est pas réglée ici.
 
-56 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
+59 scénarios. Cas du bilan du 25/11 couverts : 43 sur 48 (1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 33, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48). Non couverts : 10, 30, 31, 32, 37.
 
 ### Le tableau
 
@@ -364,8 +364,8 @@ Exemple : scénario « Onboarding abandonné ».
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | aucun | Bienvenue : rien de préparé (compte de test) |
 | Compte de test du fondateur | Compte de test, onboarding pas fini ; signale un bug, corrigé en 7.6.9 ; essai démarré puis annulé ; rouvre l’app. | aucun | Essai annulé : rien de préparé (compte de test) |
 | Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | Bienvenue (fr) | préparé J0, envoyé J0 |
-| Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | aucun | Bug corrigé : préparé J3, bloqué J3 : adresse en rebond |
-| Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | aucun | Rappel de fin d’essai : préparé J5, bloqué J5 : adresse en rebond |
+| Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | aucun | Rappel de fin d’essai : rien de préparé (adresse en rebond : la règle unique ne le prépare plus (09/12), la porte le refuserait aussi) |
+| Adresse en rebond | S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. | aucun | Bug corrigé : rien de préparé (adresse en rebond : la règle unique ne le prépare plus (09/12), la porte le refuserait aussi) |
 | Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
 | Bienvenue, rappel, puis annulation | S’inscrit et démarre un essai ; reçoit la bienvenue puis le rappel ; annule le lendemain du rappel. | Essai annulé (fr) | préparé J6, envoyé J6 |
@@ -383,6 +383,11 @@ Exemple : scénario « Onboarding abandonné ».
 | Bug signalé sans être inscrit | Signale un bug avec une adresse de contact, sans être inscrit ; le bug est corrigé. | aucun | Bug corrigé : rien de préparé (personne inscrite à relier au retour) |
 | Essai annulé sans adresse donnée | N’a jamais donné d’adresse ; démarre un essai et l’annule le lendemain. | aucun | Essai annulé : rien de préparé (aucune adresse : le fondateur est seulement prévenu) |
 | Bienvenue d’un livreur | S’inscrit et dit à l’onboarding qu’il est livreur (EW-91). | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Ancien abonné qui recrée un compte, inconnu de Mixpanel | Abonné en janvier 2025 sous le même identifiant RevenueCat ; recrée un compte sans repasser l’onboarding ; pas relié à Mixpanel. | aucun | Bienvenue : rien de préparé (ancien utilisateur : RevenueCat le connaît depuis plus de 7 jours avant l’inscription, sans attendre Mixpanel) |
+| Ancien abonné qui recrée un compte, inconnu de Mixpanel | Abonné en janvier 2025 sous le même identifiant RevenueCat ; recrée un compte sans repasser l’onboarding ; pas relié à Mixpanel. | aucun | Onboarding abandonné : rien de préparé (ancien utilisateur : RevenueCat le connaît depuis plus de 7 jours avant l’inscription, sans attendre Mixpanel) |
+| Bienvenue encore en attente quand l’essai est annulé | S’inscrit et démarre un essai ; la bienvenue est en essai ; annule le lendemain : l’e-mail d’essai annulé part. | aucun | Bienvenue : préparé J0, retenu J0 (en essai : ne part pas aux utilisateurs), expiré J1 |
+| Bienvenue encore en attente quand l’essai est annulé | S’inscrit et démarre un essai ; la bienvenue est en essai ; annule le lendemain : l’e-mail d’essai annulé part. | Essai annulé (fr) | préparé J1, envoyé J1 |
+| Bienvenue préparée avant que le relevé de nuit relie l’historique | S’inscrit le matin ; la bienvenue est en essai ; la nuit suivante, le relevé Mixpanel le relie à un usage de 2025. | aucun | Bienvenue : préparé J0, retenu J0 (en essai : ne part pas aux utilisateurs), expiré J1 |
 | Bienvenue « en essai » (le réglage par défaut) | S’inscrit ; la bienvenue est en essai, comme le veut le réglage par défaut. | aucun | Bienvenue : préparé J0, retenu J0 (en essai : ne part pas aux utilisateurs), expiré J4 |
 | Nouveau sans aucun client à J2 | S’inscrit, sans essai, et n’ajoute aucun client ; groupe e-mail. | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Nouveau sans aucun client à J2 | S’inscrit, sans essai, et n’ajoute aucun client ; groupe e-mail. | Premiers clients (J2) (fr) | préparé J2, retenu J2 (trop tôt), envoyé J3 |
@@ -1161,7 +1166,7 @@ Langue de la personne : français, d'après l'app.
 
 Cas du bilan : 40. S’inscrit, démarre un essai ; Resend signale un rebond le jour même ; un bug qu’il a signalé est corrigé. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-Résultat : Bienvenue, envoyé ; Bug corrigé, bloqué : adresse en rebond ; Rappel de fin d’essai, bloqué : adresse en rebond.
+Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, rien de préparé ; Bug corrigé, rien de préparé.
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr)
 - J0 9 h : Bienvenue préparé
@@ -1171,10 +1176,6 @@ Résultat : Bienvenue, envoyé ; Bug corrigé, bloqué : adresse en rebond ; Rap
 - J1 11 h : signale un bug (« Impossible d’importer mon fichier »)
 - J2 11 h : le fondateur note le bug corrigé en 7.6.9 (« l’import d’un fichier Excel échouait »)
 - J3 8 h : la version 7.6.9 est en vente sur App Store
-- J3 9 h : Bug corrigé préparé
-- J3 9 h : Bug corrigé bloqué à l’envoi : adresse en rebond
-- J5 9 h : Rappel de fin d’essai préparé
-- J5 9 h : Rappel de fin d’essai bloqué à l’envoi : adresse en rebond
 - J7 10 h : fin de l’essai : premier paiement
 
 #### Bienvenue : envoyé
@@ -1190,34 +1191,6 @@ Langue de la personne : français, d'après l'app.
 > Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 >
 > Si ça bloque, répondez à cet e-mail : je vous aide.
->
-> Harold
-
-#### Bug corrigé : bloqué : adresse en rebond
-
-Langue de la personne : français, d'après l'app.
-
-> **Objet :** Le problème que vous avez signalé est corrigé
->
-> Bonjour,
->
-> Vous m'avez signalé un problème dans Easy Way : l’import d’un fichier Excel échouait.
->
-> C'est corrigé dans la version 7.6.9, disponible sur l’App Store : il suffit de mettre l'app à jour. Merci de me l'avoir signalé. S'il revient, répondez-moi.
->
-> Harold
-
-#### Rappel de fin d’essai : bloqué : adresse en rebond
-
-Langue de la personne : français, d'après l'app.
-
-> **Objet :** Votre essai Easy Way se termine mardi
->
-> Bonjour,
->
-> J'espère qu'Easy Way vous plaît. Votre essai se termine mardi, et l'abonnement démarre ce jour-là.
->
-> Si quelque chose ne va pas, un court message suffit.
 >
 > Harold
 
@@ -1555,6 +1528,92 @@ Langue de la personne : français, d'après l'app.
 > Bonjour,
 >
 > Je suis le développeur d'Easy Way. Inutile de retaper vos adresses une par une : collez votre liste, ou prenez votre feuille de route en photo, et l'app les place sur la carte.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+### Ancien abonné qui recrée un compte, inconnu de Mixpanel
+
+Cas du bilan : 2, 4. Abonné en janvier 2025 sous le même identifiant RevenueCat ; recrée un compte sans repasser l’onboarding ; pas relié à Mixpanel. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+Résultat : Bienvenue, rien de préparé ; Onboarding abandonné, rien de préparé.
+
+- J-700 11 h : achète l’offre mensuelle
+- J0 9 h : inscription avec une adresse (langue de l’app : fr, onboarding pas fini)
+
+### Bienvenue encore en attente quand l’essai est annulé
+
+Cas du bilan : 2, 12. S’inscrit et démarre un essai ; la bienvenue est en essai ; annule le lendemain : l’e-mail d’essai annulé part. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+**À relire :** BUG-EW-18 : la bienvenue sort d’« Aujourd’hui » à la passe qui suit l’annulation (raison « parti »), au lieu de partir après l’e-mail d’essai annulé.
+
+Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilisateurs) ; Essai annulé, envoyé.
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue retenu : en essai : ne part pas aux utilisateurs
+- J0 10 h : essai démarré (App Store, 7 jours)
+- J1 11 h : annule son essai
+- J1 12 h : Bienvenue expiré
+- J1 12 h : Essai annulé préparé
+- J1 12 h : Essai annulé envoyé
+
+#### Bienvenue : expiré (retenu avant : en essai : ne part pas aux utilisateurs)
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
+
+#### Essai annulé : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Easy Way
+>
+> Bonjour,
+>
+> Je suis Harold, le créateur d'Easy Way. Vous avez arrêté l'essai, pas de souci 🙂
+>
+> Si quelque chose vous a manqué ou gêné, dites-le-moi, même en deux mots : ça m'aide vraiment.
+>
+> Bonne journée,
+> Harold
+
+### Bienvenue préparée avant que le relevé de nuit relie l’historique
+
+Cas du bilan : 2. S’inscrit le matin ; la bienvenue est en essai ; la nuit suivante, le relevé Mixpanel le relie à un usage de 2025. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+
+**À relire :** 09/12 : préparée avant le lien, elle sort d’« Aujourd’hui » dès la passe qui suit le relevé (raison « ancien utilisateur »).
+
+Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilisateurs).
+
+- J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue retenu : en essai : ne part pas aux utilisateurs
+- J1 9 h : Bienvenue expiré
+
+#### Bienvenue : expiré (retenu avant : en essai : ne part pas aux utilisateurs)
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Vos clients sur la carte, sans tout ressaisir
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 >
 > Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 >

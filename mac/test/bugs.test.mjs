@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
 import { cleUtilisateur, porteEnvoi } from '../envoi.mjs';
 import { bugs, personneDuRetour } from '../bugs.mjs';
+import { texteDe } from '../modeles.mjs';
 import { compareVersions, texteDuTrousseau, versionDePiste } from '../versions.mjs';
 
 const T = new Date('2026-12-02T10:00:00Z');
@@ -50,9 +51,11 @@ test('corrigé dans une version pas encore en vente : rien ; en vente : une acti
   assert.equal(actions.length, 1);
   assert.equal(actions[0].id, `bug_corrige__${cleUtilisateur('ana@exemple.fr')}__7.6.9`);
   assert.equal(actions[0].user_id, 'ana@exemple.fr');
-  assert.match(actions[0].corps, /la carte qui restait blanche/);
-  assert.match(actions[0].corps, /version 7\.6\.9/);
-  assert.match(actions[0].corps, /App Store/);
+  // Le texte se rend depuis le modèle, avec les variables gardées sur l'action.
+  const { corps } = texteDe(actions[0], 'Prénom');
+  assert.match(corps, /la carte qui restait blanche/);
+  assert.match(corps, /version 7\.6\.9/);
+  assert.match(corps, /App Store/);
   assert.equal((await db.lire('crm_bugs', '111')).action_id, actions[0].id);
 });
 
@@ -64,7 +67,7 @@ test('la plateforme de la personne compte : un bug Android attend la version sur
   assert.equal((await b.preparer()).creees, 1);
   const [a] = await db.lister('crm_actions');
   assert.equal(a.langue, 'en');
-  assert.match(a.corps, /Google Play/);
+  assert.match(texteDe(a, 'Prénom').corps, /Google Play/);
 });
 
 test('un store qui ne répond pas ne prépare rien pour lui, et ne casse rien', async () => {

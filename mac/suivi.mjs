@@ -74,6 +74,12 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
   }
   // Ne lit que les documents dont `champ` vaut l'une des `valeurs` ; un client sans requête relit tout (BUG-EW-16).
   const chercher = (c, champ, valeurs) => (db.chercher ? db.chercher(c, champ, valeurs) : db.lister(c));
+  // Le texte de chaque action, rendu depuis son modèle sauf s'il a été modifié à la main (modeles.mjs, `texteDe`).
+  async function avecTextes(actions) {
+    const { avecTexte } = await import('./modeles.mjs');
+    const { signature } = (await db.lire('crm_reglages', 'general')) ?? {};
+    return actions.map((a) => avecTexte(a, signature));
+  }
   async function journaliser(quoi, rc) {
     await db.ajouter('crm_journal', { le: maintenant(), quoi, rc: rc || null });
   }
@@ -209,8 +215,11 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
     },
     // Le fil d'une personne : e-mails de la page (envoyés ou à blanc), e-mails Gmail, WhatsApp notés.
     async fil(id) {
+      // Le texte parti est celui que la porte a noté dans crm_envois (le texte d'une action se rend depuis le modèle).
+      const envois = new Map((await db.lister('crm_envois')).map((e) => [e.id, e]));
       const actions = (await db.lister('crm_actions')).filter((a) => a.user_id === id && ['envoyee', 'a_blanc', 'erreur'].includes(a.statut))
-        .map((a) => ({ le: a.maj_le ?? a.cree_le, sens: 'envoye', source: a.statut === 'a_blanc' ? 'page, à blanc' : a.statut === 'erreur' ? 'page, en erreur' : 'page', sujet: a.sujet, extrait: String(a.corps ?? '').slice(0, 500) }));
+        .map((a) => ({ le: a.maj_le ?? a.cree_le, sens: 'envoye', source: a.statut === 'a_blanc' ? 'page, à blanc' : a.statut === 'erreur' ? 'page, en erreur' : 'page',
+          sujet: envois.get(a.id)?.sujet ?? a.sujet, extrait: String(envois.get(a.id)?.texte ?? a.corps ?? '').slice(0, 500) }));
       const messages = (await db.lister('crm_messages')).filter((m) => m.user_id === id)
         .map((m) => ({ le: m.le, sens: m.sens, source: m.source, sujet: m.sujet ?? '', extrait: m.extrait ?? '' }));
       return [...actions, ...messages].sort((a, b) => String(b.le ?? '').localeCompare(String(a.le ?? '')));
@@ -247,13 +256,28 @@ export function suivi(db, { maintenant = () => new Date(), dureeCache = 5 * 60 *
     async aujourdhui() {
       const t = maintenant();
       // Seules les actions prêtes ou reportées sont lues, pas tout l'historique (BUG-EW-16).
-      const actions = await chercher('crm_actions', 'statut', ['prete', 'reportee']);
+      const ouvertes = await chercher('crm_actions', 'statut', ['prete', 'reportee']);
       // Les envois de campagne partent depuis leur campagne ; seules leurs relances viennent ici.
-      return actions.filter((a) => a.type !== 'campagne').filter((a) => a.statut === 'prete' || (a.statut === 'reportee' && (!a.reporter_au || new Date(a.reporter_au) <= t)))
+      const actions = ouvertes.filter((a) => a.type !== 'campagne').filter((a) => a.statut === 'prete' || (a.statut === 'reportee' && (!a.reporter_au || new Date(a.reporter_au) <= t)))
         .sort((a, b) => String(a.echeance ?? '').localeCompare(String(b.echeance ?? '')));
+      // La règle unique (regle.mjs), jugée à chaque regard avec ce qui se lit vite : la fiche, la fiche du CRM, l'adresse
+      // arrêtée et ses autres e-mails ouverts. Un e-mail qui ne la passe plus sort d'ici, avec sa raison.
+      const { issue, peutRecevoir, personne } = await import('./regle.mjs');
+      const { cleAdresse, cleUtilisateur } = await import('./envoi.mjs');
+      const jugees = await Promise.all(actions.map(async (a) => {
+        if (!a.user_id) return a;
+        const cle = cleUtilisateur(a.user_id);
+        const [user, fiche, arret] = await Promise.all([db.lire('users', a.user_id), db.lire('crm_fiches', cle), db.lire('crm_desinscrits', cleAdresse(a.user_id))]);
+        const raison = peutRecevoir(personne({ userId: a.user_id, user: user ?? undefined, fiches: new Map([[cle, fiche ?? {}]]),
+          arretees: new Set(arret?.desinscrit ? [cleAdresse(a.user_id)] : []), actions: ouvertes, action: a }), a.type, t);
+        if (!raison) return a;
+        await db.ecrire('crm_actions', a.id, { statut: issue(raison), raison, maj_le: t });
+        return null;
+      }));
+      return avecTextes(jugees.filter(Boolean));
     },
     async action(id) {
-      return db.lire('crm_actions', id);
+      return (await avecTextes([await db.lire('crm_actions', id)]))[0] ?? null;
     },
     // Plus tard : demain 9 h (Paris, à l'heure près) ; Ignorer : l'action sort de la liste.
     async traiterAction(id, op) {

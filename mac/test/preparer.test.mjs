@@ -2,8 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
 import { bienvenues, candidats, preparer } from '../preparer.mjs';
-import { MODELES, apercuBienvenue, rendre } from '../modeles.mjs';
+import { MODELES, apercuBienvenue, rendre, texteDe } from '../modeles.mjs';
 import { cleUtilisateur } from '../envoi.mjs';
+
+// L'action ne garde pas son texte : il se rend depuis le modèle, comme à l'affichage et à l'envoi.
+const rendu = (a, signature) => ({ ...a, ...texteDe(a, signature) });
 
 const T = new Date('2026-12-02T10:00:00Z');
 const h = (n) => T.getTime() + n * 3600000;
@@ -44,8 +47,9 @@ test('la préparation crée chaque action une seule fois, dans la langue et la v
   assert.deepEqual(await preparer({ db, faits, tournees, maintenant: T }), { creees: 2, expirees: 0, sans_inscrit: [] });
   assert.deepEqual(await preparer({ db, faits, tournees, maintenant: T }), { creees: 0, expirees: 0, sans_inscrit: [] });
   const actions = await db.lister('crm_actions');
-  const ana = actions.find((a) => a.user_id === 'ana@exemple.fr');
-  const bob = actions.find((a) => a.user_id === 'bob@exemple.com');
+  const ana = rendu(actions.find((a) => a.user_id === 'ana@exemple.fr'), 'Prénom, créateur d’Easy Way');
+  const bob = rendu(actions.find((a) => a.user_id === 'bob@exemple.com'), 'Prénom, créateur d’Easy Way');
+  assert.ok(actions.every((a) => a.corps === undefined), 'aucun texte gardé sur l’action');
   assert.equal(ana.variante, 'usage');
   assert.equal(ana.sujet, 'Votre essai Easy Way se termine vendredi');
   assert.match(ana.corps, /^Bonjour,\n\nJ'espère qu'Easy Way vous plaît\. Votre essai se termine vendredi, et l'abonnement démarre ce jour-là\./);
@@ -57,7 +61,7 @@ test('la préparation crée chaque action une seule fois, dans la langue et la v
     assert.doesNotMatch(a.corps, /tournée|route|Réglages|Settings|Google Play/);
     assert.equal(a.a_verifier, undefined);
   }
-  assert.ok(!actions.some((a) => /\{\{/.test(a.corps)));
+  assert.ok(!actions.some((a) => /\{\{/.test(texteDe(a, 'S').corps)));
 });
 
 test('sans signature réglée, rien n’est préparé ; une action dont l’échéance passe expire', async () => {
@@ -94,14 +98,14 @@ test('l’annulation d’essai : la suite de sa réponse, sinon une ligne pour t
   await preparer({ db, faits, tournees: () => 0, maintenant: T, dossierPour: (rc) => dossiers[rc] ?? null });
   const actions = (await db.lister('crm_actions')).filter((a) => a.type === 'essai_annule');
   assert.equal(actions.length, 2);
-  const a = actions.find((x) => x.user_id === 'ana@exemple.fr');
+  const a = rendu(actions.find((x) => x.user_id === 'ana@exemple.fr'), 'Prénom');
   assert.equal(a.sujet, 'Easy Way'); // le sujet de l'essai annulé validé le 08/12
   // Sa réponse « il manquait des fonctions » donne sa suite (fondateur, 26/11) ; son usage n'est pas cité.
   assert.equal(a.corps, "Bonjour,\n\nVous avez annulé votre essai d'Easy Way, et vous avez dit pourquoi dans l'app, merci.\n\nQuelle fonction vous a le plus manqué ?\n\nPrénom");
   assert.equal(a.a_verifier, undefined);
   assert.equal(a.variante, 'dossier', 'le résumé du dossier reste joint pour le fondateur');
   assert.equal(new Date(a.echeance).getTime(), h(-24) + 7 * 24 * 3600000);
-  const b = actions.find((x) => x.user_id === 'bob@exemple.com');
+  const b = rendu(actions.find((x) => x.user_id === 'bob@exemple.com'), 'Prénom');
   assert.match(b.corps, /^Hello,/);
   assert.equal(b.sujet, 'Easy Way');
   assert.match(b.corps, /I'm Harold, the creator of Easy Way\./);
@@ -201,14 +205,18 @@ test('Q-EW-63 : l’e-mail de départ, 24 h après, une fois par personne, seule
   assert.equal((await db.lister('crm_actions')).filter((x) => x.type === 'resiliation').length, 1);
 });
 
-test('un compte de test (le fondateur) ne donne aucune action', () => {
+test('un compte de test (le fondateur) ne donne aucune action', async () => {
   const avecTest = [...inscrits, { id: 'moi@exemple.fr', revenuecat_id: 'rcM', locale: 'fr', is_test_user: true }];
   const faits = [
     essai('rcM', 40, 'M1'),
     { nom: 'rc_cancellation_event', temps: h(-24), ids: ['rcM'], transaction: 'M2', type: 'NORMAL', raison: 'UNSUBSCRIBE' },
     { nom: 'rc_trial_cancelled_event', temps: h(-5), ids: ['rcM'], transaction: 'M3' },
   ];
-  assert.deepEqual(candidats(faits, avecTest, T), []);
+  // La règle unique (regle.mjs) le dit à la préparation, pour chaque sorte.
+  const db = baseEnMemoire({ users: avecTest, crm_reglages: [{ id: 'general', signature: 'S' }] });
+  const r = await preparer({ db, faits, tournees: () => 0, maintenant: T });
+  assert.deepEqual(r.evitees, { 'compte de test': 3 });
+  assert.equal((await db.lister('crm_actions')).length, 0);
 });
 
 test('la bienvenue : ni compte de test, ni désinscrit, ni adresse en rebond ; un dossier illisible ne casse pas la passe (INT-EW-9)', async () => {
@@ -218,7 +226,7 @@ test('la bienvenue : ni compte de test, ni désinscrit, ni adresse en rebond ; u
     { id: 'parti@exemple.fr', locale: 'fr', created_at: iso(-2) },
     { id: 'rebond@exemple.fr', locale: 'fr', created_at: iso(-2) },
   ];
-  assert.deepEqual(bienvenues(nouveaux, T).map((u) => u.id), ['ana@exemple.fr', 'parti@exemple.fr', 'rebond@exemple.fr']);
+  assert.deepEqual(bienvenues(nouveaux, T).map((u) => u.id), ['ana@exemple.fr', 'moi@exemple.fr', 'parti@exemple.fr', 'rebond@exemple.fr']);
   const db = baseEnMemoire({ users: nouveaux, crm_reglages: [{ id: 'general', signature: 'Prénom', bienvenue: true }],
     crm_fiches: [{ id: cleUtilisateur('parti@exemple.fr'), desinscrit: true }, { id: cleUtilisateur('rebond@exemple.fr'), adresse_invalide: true }] });
   const r = await preparer({ db, faits: [], tournees: () => 0, maintenant: T, dossierPour: () => { throw new Error('dossier illisible'); } });
@@ -241,7 +249,7 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   assert.equal((await preparer({ db, faits: [], tournees: () => 0, maintenant: T })).creees, 2);
   assert.equal((await preparer({ db, faits: [], tournees: () => 0, maintenant: T })).creees, 0);
   const actions = await db.lister('crm_actions');
-  const fr = actions.find((a) => a.user_id === 'ana@exemple.fr');
+  const fr = rendu(actions.find((a) => a.user_id === 'ana@exemple.fr'), signature);
   assert.equal(fr.type, 'bienvenue');
   assert.equal(fr.statut, 'prete');
   assert.equal(fr.sujet, 'Vos clients sur la carte, sans tout ressaisir');
@@ -251,7 +259,7 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   assert.doesNotMatch(fr.corps, /\?\n/);
   assert.match(fr.corps, /Prénom, créateur/);
   assert.doesNotMatch(fr.corps, /STOP/);
-  const de = actions.find((a) => a.user_id === 'bob@exemple.com');
+  const de = rendu(actions.find((a) => a.user_id === 'bob@exemple.com'), signature);
   assert.equal(de.langue, 'de');
   assert.equal(de.traduction_fr.sujet, 'Vos clients sur la carte, sans tout ressaisir');
   assert.equal(new Date(de.echeance).getTime(), h(1));
@@ -282,7 +290,7 @@ test('EW-91 : le livreur reçoit la bienvenue du livreur dans sa langue, le comm
   const attendu = { 'liv@exemple.fr': ['bienvenue_livreur', 'de'], 'mp@exemple.fr': ['bienvenue_livreur', 'es'],
     'com@exemple.fr': ['bienvenue', 'fr'], 'rien@exemple.fr': ['bienvenue', 'it'], 'autre@exemple.fr': ['bienvenue', 'pt'] };
   for (const [id, [modele, langue]] of Object.entries(attendu)) {
-    const a = par.get(id);
+    const a = rendu(par.get(id), 'Prénom');
     assert.equal(a.type, 'bienvenue', id);
     assert.equal(a.modele, modele, id);
     assert.equal(a.langue, langue, id);
@@ -347,7 +355,7 @@ test('BUG-EW-18 : pas de bienvenue à qui a déjà reçu un e-mail ou est parti,
   assert.equal(vieille.statut, 'expiree');
   assert.match(vieille.raison, /déjà contacté/);
   assert.equal(r.creees, 2);
-  assert.equal(r.bienvenues_evitees, 3);
+  assert.deepEqual(r.evitees, { 'déjà contacté': 2, parti: 1 });
   assert.equal(r.expirees, 1);
   // La passe suivante ne refait rien.
   const r2 = await preparer({ db, faits: [], tournees: () => 0, maintenant: T });

@@ -62,7 +62,7 @@ test('« juste après » : moins de 48 h après un seul débit, venu d’un essa
 });
 
 async function passe(s, db = null) {
-  db ??= baseEnMemoire({ users: [{ id: 'inscrit-invente', revenuecat_id: 'rcA', locale: 'fr' }], crm_reglages: [{ id: 'general', signature: 'Prénom' }] });
+  db ??= baseEnMemoire({ users: [{ id: 'inscrit@exemple.fr', revenuecat_id: 'rcA', locale: 'fr' }], crm_reglages: [{ id: 'general', signature: 'Prénom' }] });
   const faits = [{ nom: 'rc_cancellation_event', temps: s.arret, ids: ['rcA'], transaction: 'P1', type: 'NORMAL', raison: 'UNSUBSCRIBE' }];
   const dossierPour = (rc, user) => dossierDe({ rc, sources: s, maintenant: T, user });
   // La résiliation se prépare 24 h après l'arrêt : la passe a lieu au plus tôt à ce moment ; le dossier reste lu à T.

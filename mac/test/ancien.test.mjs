@@ -11,6 +11,7 @@ import { cleUtilisateur } from '../envoi.mjs';
 import { ANCIEN_JOURS, ancienUtilisateur, indexIds, personneDe } from '../dossier.mjs';
 import { preparer } from '../preparer.mjs';
 import { preparerContacts } from '../contacter.mjs';
+import { ancienChezRevenueCat } from '../regle.mjs';
 
 const T = new Date('2026-12-02T10:00:00Z');
 const H = 3600000;
@@ -68,8 +69,26 @@ test('pas de bienvenue à un ancien utilisateur qui recrée un compte', async ()
   const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
   const r = await preparer({ db, faits: [], tournees: () => 0, maintenant: T, dossierPour });
   assert.equal(r.creees, 1);
-  assert.equal(r.anciens, 1);
+  assert.equal(r.evitees['ancien utilisateur'], 1);
   assert.deepEqual((await db.lister('crm_actions')).map((a) => a.user_id), ['nouveau@exemple.fr']);
+});
+
+// 09/12 : « ancien » se lit chez RevenueCat dès l'inscription (première apparition, achats), Mixpanel en secours.
+test('RevenueCat dit l’ancien dès l’inscription, sans attendre le relevé de nuit', async () => {
+  const users = [
+    { id: 'ancien@exemple.fr', locale: 'fr', created_at: avant(2), revenuecat_id: 'rcAncien' },
+    { id: 'nouveau@exemple.fr', locale: 'fr', created_at: avant(2), revenuecat_id: 'rcNouveau' },
+  ];
+  const comptes = { rcAncien: { subscriber: { first_seen: '2025-01-01T10:00:00Z', subscriptions: {} } },
+    rcNouveau: { subscriber: { first_seen: avant(30), subscriptions: {} } } };
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const r = await preparer({ db, faits: [], tournees: () => 0, maintenant: T, dossierPour: () => null, lireRevenueCat: async (rc) => comptes[rc] });
+  assert.equal(r.evitees['ancien utilisateur'], 1);
+  assert.deepEqual((await db.lister('crm_actions')).map((a) => a.user_id), ['nouveau@exemple.fr']);
+  // Un achat ancien suffit aussi ; RevenueCat en panne ne bloque rien (Mixpanel en secours).
+  assert.equal(ancienChezRevenueCat({ subscriber: { subscriptions: { m: { original_purchase_date: '2025-03-01T00:00:00Z' } } } }, users[0]), true);
+  const db2 = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  assert.equal((await preparer({ db: db2, faits: [], tournees: () => 0, maintenant: T, dossierPour: () => null, lireRevenueCat: async () => { throw new Error('panne'); } })).creees, 2);
 });
 
 // 09/12 : la bienvenue préparée avant que le relevé de nuit relie le compte à son historique expire à la passe suivante.
@@ -92,7 +111,7 @@ test('pas de relance d’onboarding à un ancien utilisateur qui recrée un comp
   const dossierPour = (rc) => dossier(rc, rc === 'rc-ancien@exemple.fr' ? '2025-07-10' : jourDe(avant(48)));
   const r = await preparerContacts({ db, dossierPour, maintenant: T });
   assert.equal(r.onboarding, 1);
-  assert.equal(r.anciens, 1);
+  assert.equal(r['ancien utilisateur'], 1);
   assert.equal(db.donnees.crm_actions.has(`onboarding__${cleUtilisateur('ancien@exemple.fr')}`), false);
   assert.ok(db.donnees.crm_actions.has(`onboarding__${cleUtilisateur('nouveau@exemple.fr')}`));
 });

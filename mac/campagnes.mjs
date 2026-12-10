@@ -2,7 +2,8 @@
 // (spec : hephaistos, notes/spec-crm-2026-11-21.md, § 3.2 et § 3.6, E6 et E7). Tout envoi passe par la porte d'envoi.
 // Une campagne ne vise que des inscrits de l'app (essais, payants, actifs), jamais une liste venue d'ailleurs.
 import { randomBytes } from 'node:crypto';
-import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
+import { adressesArretees, cleUtilisateur } from './envoi.mjs';
+import { peutRecevoir, personne } from './regle.mjs';
 import { CHAMPS_USERS, ligneUtilisateur } from './suivi.mjs';
 import { LANGUES, langueCampagne, langueDePersonne } from './langues.mjs';
 
@@ -167,11 +168,10 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
     const sansReponse = SANS_REPONSE.has(c.filtre);
     const users = await db.lister('users', sansReponse ? [...CHAMPS_USERS, ...CHAMPS_QUESTIONNAIRE] : CHAMPS_USERS);
     const questionnaire = new Set(sansReponse ? users.filter(aReponduQuestionnaire).map((u) => u.id) : []);
-    let lignes = users.map(ligneUtilisateur)
-      .filter((l) => !arretees.has(cleAdresse(l.id)))
+    // La règle unique (regle.mjs) : ni désinscrit, ni adresse arrêtée, ni rebond, une adresse.
+    let lignes = users.filter((u) => !peutRecevoir(personne({ userId: u.id, user: u, fiches, arretees }), 'campagne', maintenant())).map(ligneUtilisateur)
       .filter((l) => (estTest(c.nom) ? l.test : !l.test))
-      .filter((l) => FILTRES_CAMPAGNE[c.filtre](l, t) && (toutes || langueCampagne(l.langue) === c.langue))
-      .filter((l) => !fiches.get(cleUtilisateur(l.id))?.desinscrit);
+      .filter((l) => FILTRES_CAMPAGNE[c.filtre](l, t) && (toutes || langueCampagne(l.langue) === c.langue));
     if (sansReponse) {
       const repondus = await ontRepondu(fiches);
       lignes = lignes.filter((l) => {

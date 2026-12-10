@@ -5,9 +5,9 @@
 // Le lien avec Athena : le numéro du retour Sentry (« Retour Sentry n° … » dans l'Inbox), et le nom de la tâche BUG-EW.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
-import { rendreAvecTraduction } from './modeles.mjs';
-import { ET, STORES, langueDePersonne } from './langues.mjs';
+import { adressesArretees, cleUtilisateur } from './envoi.mjs';
+import { langueDePersonne } from './langues.mjs';
+import { peutRecevoir, personne } from './regle.mjs';
 import { compareVersions, versionValide } from './versions.mjs';
 
 const run = promisify(execFile);
@@ -98,19 +98,21 @@ export function bugs(db, { maintenant = () => new Date(), lireRetours, lireVersi
       const arretees = await adressesArretees(db, fiches.values());
       let creees = 0; let erreurs = 0;
       for (const b of await db.lister('crm_bugs')) {
-        if (b.action_id || !b.user_id || !users.has(b.user_id) || fiches.get(cleUtilisateur(b.user_id))?.desinscrit || arretees.has(cleAdresse(b.user_id))) continue;
+        if (b.action_id || !b.user_id || !users.has(b.user_id)) continue;
+        // La règle unique (regle.mjs) : ni désinscrit, ni adresse arrêtée, ni rebond.
+        if (peutRecevoir(personne({ userId: b.user_id, user: users.get(b.user_id), fiches, arretees }), 'bug_corrige', t)) continue;
         const enVente = (b.plateforme ? [b.plateforme] : ['ios', 'android']).filter((p) => versions[p]?.version && compareVersions(versions[p].version, b.version_corrigee) >= 0);
         if (!enVente.length) continue;
         const fiche = fiches.get(cleUtilisateur(b.user_id));
         const l = langueDePersonne({ locale: users.get(b.user_id).locale, pays: await paysPour(b.rc), choix: fiche?.langue });
         const langue = l.langue;
-        const store = (lg) => enVente.map((p) => STORES[p][lg]).join(ET[lg]);
-        // Le titre public est écrit en français par le fondateur : il reste tel quel, à traduire à la relecture.
-        const { sujet, corps, traduction_fr } = rendreAvecTraduction('bug_corrige', langue, (lg) => ({ titre: b.titre, version: b.version_corrigee, store: store(lg), signature }));
         const id = `bug_corrige__${cleUtilisateur(b.user_id)}__${b.version_corrigee}`;
+        // Les variables du texte, rendu à l'affichage et à l'envoi (modeles.mjs, `texteDe`). Le titre public est écrit en
+        // français par le fondateur : il reste tel quel, à traduire à la relecture.
         try {
-          await db.creer('crm_actions', id, { type: 'bug_corrige', user_id: b.user_id, statut: 'prete', sujet, corps, langue, langue_source: l.source,
-            ...(traduction_fr ? { traduction_fr, a_verifier: 'le titre public est en français : le traduire dans le texte' } : {}),
+          await db.creer('crm_actions', id, { type: 'bug_corrige', user_id: b.user_id, statut: 'prete', langue, langue_source: l.source,
+            titre: b.titre, version: b.version_corrigee, plateformes: enVente,
+            ...(langue !== 'fr' ? { a_verifier: 'le titre public est en français : le traduire dans le texte' } : {}),
             bug: b.id, bug_ew: b.bug_ew, echeance: new Date(t.getTime() + 30 * JOUR), cree_le: t });
           creees += 1;
         } catch (erreur) {

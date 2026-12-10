@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { baseEnMemoire } from '../suivi.mjs';
 import { cleUtilisateur, porteEnvoi, RAISON_ONBOARDING_FINI } from '../envoi.mjs';
-import { estGros, onboardingsAbandonnes, preparerContacts, questionsDe, raisonSansRelanceOnboarding, texteOnboarding } from '../contacter.mjs';
+import { estGros, onboardingsAbandonnes, preparerContacts, questionsDe } from '../contacter.mjs';
+import { texteDe } from '../modeles.mjs';
+import { preparer } from '../preparer.mjs';
 import { LANGUES } from '../langues.mjs';
 
 const T = new Date('2026-12-02T10:00:00Z');
@@ -64,7 +66,7 @@ test('une question ne s’invente pas : sans prospection, sans import, sans erre
 });
 
 test('la relance d’onboarding finit par la signature, dans chaque langue', () => {
-  for (const lg of LANGUES) assert.ok(texteOnboarding(lg, SIGNATURE).corps.endsWith(SIGNATURE), lg);
+  for (const lg of LANGUES) assert.ok(texteDe({ type: 'onboarding', langue: lg }, SIGNATURE).corps.endsWith(SIGNATURE), lg);
 });
 
 const inscrit = (id, plus = {}) => ({ id, revenuecat_id: `rc-${id}`, locale: 'fr', created_at: avant(48), onboarding_complete: false, ...plus });
@@ -95,8 +97,10 @@ test('la passe crée la relance d’onboarding une seule fois, et rien pour qui 
   assert.equal(a.type, 'onboarding');
   assert.equal(a.statut, 'prete');
   assert.equal(a.langue, 'es');
-  assert.match(a.corps, /^Hola/);
-  assert.match(a.traduction_fr.corps, /sans aller jusqu'au bout/);
+  // Le texte n'est pas gardé : il se rend depuis le modèle (modeles.mjs, `texteDe`).
+  assert.equal(a.corps, undefined);
+  assert.match(texteDe(a, SIGNATURE).corps, /^Hola/);
+  assert.match(texteDe(a, SIGNATURE).traduction_fr.corps, /sans aller jusqu'au bout/);
   assert.equal(new Date(a.echeance).getTime(), T.getTime() + 7 * 24 * H);
   // Une seule fois, même si l'action a été envoyée, ignorée ou a expiré.
   await db.ecrire('crm_actions', a.id, { statut: 'ignoree' });
@@ -158,7 +162,8 @@ test('BUG-EW-14 : la passe fait expirer une relance prête dont l’onboarding e
   await db.ecrire('users', 'd@exemple.fr', { onboarding_complete: true });
   // c : la fiche dit toujours « pas fini », mais Mixpanel l'a vu finir depuis.
   const dossierPour = (rc) => (rc === 'rc-c@exemple.fr' ? dossier({ rc }) : null);
-  const r = await preparerContacts({ db, dossierPour, maintenant: new Date(T.getTime() + H) });
+  // La passe de chaque heure (preparer.mjs) rejuge chaque e-mail prêt avec la règle unique.
+  const r = await preparer({ db, faits: [], tournees: () => 0, dossierPour, maintenant: new Date(T.getTime() + H) });
   assert.equal(r.expirees, 2);
   for (const x of ['a@exemple.fr', 'c@exemple.fr']) {
     assert.equal(db.donnees.crm_actions.get(id(x)).statut, 'expiree', x);
@@ -166,7 +171,6 @@ test('BUG-EW-14 : la passe fait expirer une relance prête dont l’onboarding e
   }
   assert.equal(db.donnees.crm_actions.get(id('b@exemple.fr')).statut, 'prete', 'pas fini : gardée');
   assert.equal(db.donnees.crm_actions.get(id('d@exemple.fr')).statut, 'envoyee', 'une relance déjà envoyée ne change pas');
-  assert.equal(raisonSansRelanceOnboarding({ onboarding_complete: false }, null), null);
 });
 
 test('envois coupés ou à blanc : la relance ne part pas', async () => {
