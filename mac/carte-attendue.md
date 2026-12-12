@@ -60,7 +60,7 @@ Pour tous : désinscrit, adresse en erreur, sans adresse, compte de test → auc
 
 Exemple : scénario « Bienvenue d’un livreur ».
 
-> **Objet :** Vos adresses du jour sur la carte, sans les retaper
+> **Objet :** Mettez vos adresses du jour sur la carte
 >
 > Bonjour,
 >
@@ -76,7 +76,7 @@ Exemple : scénario « Bienvenue d’un livreur ».
 
 Exemple : scénario « Essai iOS utilisé, puis payé ».
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -429,7 +429,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -501,7 +501,7 @@ Résultat : Bienvenue, envoyé ; Essai annulé, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -550,7 +550,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annul�
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1106,7 +1106,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, rien de préparé ; Es
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1182,7 +1182,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, rien de préparé ; Bu
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1214,7 +1214,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Essai annul�
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1429,7 +1429,7 @@ Résultat : Bienvenue, envoyé ; Onboarding abandonné, envoyé (retenu avant : 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1523,7 +1523,7 @@ Résultat : Bienvenue, envoyé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos adresses du jour sur la carte, sans les retaper
+> **Objet :** Mettez vos adresses du jour sur la carte
 >
 > Bonjour,
 >
@@ -1565,7 +1565,7 @@ Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilis
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1609,7 +1609,7 @@ Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilis
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1636,7 +1636,7 @@ Résultat : Bienvenue, expiré (retenu avant : en essai : ne part pas aux utilis
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1667,7 +1667,7 @@ Résultat : Bienvenue, envoyé ; Premiers clients (J2), envoyé (retenu avant : 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1708,7 +1708,7 @@ Résultat : Bienvenue, envoyé ; Premiers clients (J2), rien de préparé.
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1738,7 +1738,7 @@ Résultat : Bienvenue, envoyé ; Premiers clients (J2), expiré (retenu avant : 
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >
@@ -1782,7 +1782,7 @@ Résultat : Bienvenue, envoyé ; Rappel de fin d’essai, envoyé ; Premiers cli
 
 Langue de la personne : français, d'après l'app.
 
-> **Objet :** Vos clients sur la carte, sans tout ressaisir
+> **Objet :** Mettez vos clients sur la carte
 >
 > Bonjour,
 >

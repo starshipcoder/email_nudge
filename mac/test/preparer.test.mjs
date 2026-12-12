@@ -252,7 +252,7 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   const fr = rendu(actions.find((a) => a.user_id === 'ana@exemple.fr'), signature);
   assert.equal(fr.type, 'bienvenue');
   assert.equal(fr.statut, 'prete');
-  assert.equal(fr.sujet, 'Vos clients sur la carte, sans tout ressaisir');
+  assert.equal(fr.sujet, 'Mettez vos clients sur la carte');
   assert.equal(fr.modele, 'bienvenue');
   assert.match(fr.corps, /premiers-clients\?lang=fr/);
   assert.match(fr.corps, /je vous aide/);
@@ -261,14 +261,14 @@ test('la bienvenue : une par adresse donnée dans les 72 h, préparée même en 
   assert.doesNotMatch(fr.corps, /STOP/);
   const de = rendu(actions.find((a) => a.user_id === 'bob@exemple.com'), signature);
   assert.equal(de.langue, 'de');
-  assert.equal(de.traduction_fr.sujet, 'Vos clients sur la carte, sans tout ressaisir');
+  assert.equal(de.traduction_fr.sujet, 'Mettez vos clients sur la carte');
   assert.equal(new Date(de.echeance).getTime(), h(1));
 });
 
 test('la carte des Réglages montre les deux textes français de la bienvenue, avec la signature ou sa place (EW-91)', () => {
   const [tous, livreurs] = apercuBienvenue('Prénom, créateur d’Easy Way');
-  assert.equal(tous.sujet, 'Vos clients sur la carte, sans tout ressaisir');
-  assert.equal(livreurs.sujet, 'Vos adresses du jour sur la carte, sans les retaper');
+  assert.equal(tous.sujet, 'Mettez vos clients sur la carte');
+  assert.equal(livreurs.sujet, 'Mettez vos adresses du jour sur la carte');
   assert.match(livreurs.pour, /Livreurs/);
   for (const t of [tous, livreurs]) { assert.match(t.corps, /premiers-clients\?lang=fr/); assert.match(t.corps, /Prénom, créateur/); }
   assert.ok(apercuBienvenue('').every((t) => /ta signature/.test(t.corps)));

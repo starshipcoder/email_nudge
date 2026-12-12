@@ -180,14 +180,14 @@ test('résiliation : la suite de sa réponse, sinon une ligne, dans les six lang
   }
 });
 
-test('EW-91 : les 12 objets de la bienvenue, validés le 07/12, le guide dans sa langue, une aide offerte, sans question ni STOP', () => {
+test('EW-91 : les 12 objets de la bienvenue, choisis le 12/12, le guide dans sa langue, une aide offerte, sans question ni STOP', () => {
   const objets = {
-    bienvenue: { fr: 'Vos clients sur la carte, sans tout ressaisir', en: 'Your customers on the map, without retyping them',
-      de: 'Ihre Kunden auf der Karte, ohne alles neu einzugeben', es: 'Sus clientes en el mapa, sin volver a introducirlos',
-      it: 'I suoi clienti sulla mappa, senza reinserirli', pt: 'Os seus clientes no mapa, sem voltar a introduzi-los' },
-    bienvenue_livreur: { fr: 'Vos adresses du jour sur la carte, sans les retaper', en: "Today's addresses on the map, without retyping them",
-      de: 'Ihre Adressen des Tages auf der Karte, ohne sie abzutippen', es: 'Sus direcciones del día en el mapa, sin volver a escribirlas',
-      it: 'I suoi indirizzi del giorno sulla mappa, senza riscriverli', pt: 'As suas moradas do dia no mapa, sem voltar a escrevê-las' },
+    bienvenue: { fr: 'Mettez vos clients sur la carte', en: 'Get your customers on the map',
+      de: 'Bringen Sie Ihre Kunden auf die Karte', es: 'Ponga a sus clientes en el mapa',
+      it: 'Metta i suoi clienti sulla mappa', pt: 'Coloque os seus clientes no mapa' },
+    bienvenue_livreur: { fr: 'Mettez vos adresses du jour sur la carte', en: "Get today's addresses on the map",
+      de: 'Bringen Sie Ihre Adressen des Tages auf die Karte', es: 'Ponga sus direcciones del día en el mapa',
+      it: 'Metta gli indirizzi del giorno sulla mappa', pt: 'Coloque as moradas do dia no mapa' },
   };
   for (const [nom, parLangue] of Object.entries(objets)) {
     assert.deepEqual(Object.keys(MODELES[nom]).sort(), [...LANGUES].sort(), nom);

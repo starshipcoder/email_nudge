@@ -59,7 +59,7 @@ Se algo não estiver bem, basta uma mensagem curta.
   // le livreur, qui a des adresses du jour et pas des clients, reçoit `bienvenue_livreur` (`preparer.mjs`,
   // `actionBienvenue`). Le guide existe en français et en anglais : les autres langues mènent à l'anglais et le disent.
   bienvenue: {
-    fr: ['Vos clients sur la carte, sans tout ressaisir', `Bonjour,
+    fr: ['Mettez vos clients sur la carte', `Bonjour,
 
 Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
 
@@ -68,7 +68,7 @@ Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 Si ça bloque, répondez à cet e-mail : je vous aide.
 
 {{signature}}`],
-    en: ['Your customers on the map, without retyping them', `Hello,
+    en: ['Get your customers on the map', `Hello,
 
 I'm the developer of Easy Way. No need to re-enter your customers one by one: the app picks them up where they already are (phone contacts, Excel file, export from your CRM, photo of a list) and places them on the map from their address.
 
@@ -77,7 +77,7 @@ The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
 If you get stuck, reply to this email and I'll help you.
 
 {{signature}}`],
-    de: ['Ihre Kunden auf der Karte, ohne alles neu einzugeben', `Hallo,
+    de: ['Bringen Sie Ihre Kunden auf die Karte', `Hallo,
 
 ich bin der Entwickler von Easy Way. Sie müssen Ihre Kunden nicht einzeln neu eingeben: Die App holt sie dort ab, wo sie schon sind (Handy-Kontakte, Excel-Datei, Export aus Ihrem CRM, Foto einer Liste), und setzt sie anhand ihrer Adresse auf die Karte.
 
@@ -86,7 +86,7 @@ Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.
 Wenn Sie nicht weiterkommen, antworten Sie auf diese E-Mail, ich helfe Ihnen.
 
 {{signature}}`],
-    es: ['Sus clientes en el mapa, sin volver a introducirlos', `Hola:
+    es: ['Ponga a sus clientes en el mapa', `Hola:
 
 Soy el desarrollador de Easy Way. No hace falta volver a introducir sus clientes uno por uno: la app los toma de donde ya están (contactos del teléfono, archivo de Excel, exportación de su CRM, foto de una lista) y los coloca en el mapa a partir de su dirección.
 
@@ -95,7 +95,7 @@ La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-cli
 Si se atasca, responda a este correo y le ayudo.
 
 {{signature}}`],
-    it: ['I suoi clienti sulla mappa, senza reinserirli', `Buongiorno,
+    it: ['Metta i suoi clienti sulla mappa', `Buongiorno,
 
 sono lo sviluppatore di Easy Way. Non serve reinserire i suoi clienti uno per uno: l'app li prende là dove sono già (contatti del telefono, file Excel, esportazione del suo CRM, foto di un elenco) e li colloca sulla mappa a partire dall'indirizzo.
 
@@ -104,7 +104,7 @@ La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premier
 Se si blocca, risponda a questa e-mail: la aiuto io.
 
 {{signature}}`],
-    pt: ['Os seus clientes no mapa, sem voltar a introduzi-los', `Olá,
+    pt: ['Coloque os seus clientes no mapa', `Olá,
 
 Sou o programador do Easy Way. Não precisa de voltar a introduzir os seus clientes um a um: a app vai buscá-los onde já estão (contactos do telefone, ficheiro Excel, exportação do seu CRM, fotografia de uma lista) e coloca-os no mapa a partir da morada.
 
@@ -117,7 +117,7 @@ Se tiver alguma dificuldade, responda a este e-mail e eu ajudo.
   // La bienvenue du livreur (EW-91, fondateur, 07/12, mot pour mot) : ses adresses du jour, collées ou en photo. Sans
   // phrase sur « clients » : elle prenait le livreur pour un idiot (fondateur, 07/12, EW-94).
   bienvenue_livreur: {
-    fr: ['Vos adresses du jour sur la carte, sans les retaper', `Bonjour,
+    fr: ['Mettez vos adresses du jour sur la carte', `Bonjour,
 
 Je suis le développeur d'Easy Way. Inutile de retaper vos adresses une par une : collez votre liste, ou prenez votre feuille de route en photo, et l'app les place sur la carte.
 
@@ -126,7 +126,7 @@ Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
 Si ça bloque, répondez à cet e-mail : je vous aide.
 
 {{signature}}`],
-    en: ["Today's addresses on the map, without retyping them", `Hello,
+    en: ["Get today's addresses on the map", `Hello,
 
 I'm the developer of Easy Way. No need to retype your addresses one by one: paste your list, or take a photo of your route sheet, and the app places them on the map.
 
@@ -135,7 +135,7 @@ The step-by-step guide: https://www.easyway-planner.com/premiers-clients?lang=en
 If you get stuck, reply to this email and I'll help you.
 
 {{signature}}`],
-    de: ['Ihre Adressen des Tages auf der Karte, ohne sie abzutippen', `Hallo,
+    de: ['Bringen Sie Ihre Adressen des Tages auf die Karte', `Hallo,
 
 ich bin der Entwickler von Easy Way. Sie müssen Ihre Adressen nicht einzeln abtippen: Fügen Sie Ihre Liste ein oder fotografieren Sie Ihren Tourenplan, und die App setzt sie auf die Karte.
 
@@ -144,7 +144,7 @@ Die Anleitung, Schritt für Schritt (auf Englisch): https://www.easyway-planner.
 Wenn Sie nicht weiterkommen, antworten Sie auf diese E-Mail, ich helfe Ihnen.
 
 {{signature}}`],
-    es: ['Sus direcciones del día en el mapa, sin volver a escribirlas', `Hola:
+    es: ['Ponga sus direcciones del día en el mapa', `Hola:
 
 Soy el desarrollador de Easy Way. No hace falta volver a escribir sus direcciones una por una: pegue su lista, o haga una foto de su hoja de ruta, y la app las coloca en el mapa.
 
@@ -153,7 +153,7 @@ La guía, paso a paso (en inglés): https://www.easyway-planner.com/premiers-cli
 Si se atasca, responda a este correo y le ayudo.
 
 {{signature}}`],
-    it: ['I suoi indirizzi del giorno sulla mappa, senza riscriverli', `Buongiorno,
+    it: ['Metta gli indirizzi del giorno sulla mappa', `Buongiorno,
 
 sono lo sviluppatore di Easy Way. Non serve riscrivere i suoi indirizzi uno per uno: incolli il suo elenco, o fotografi il suo foglio di viaggio, e l'app li colloca sulla mappa.
 
@@ -162,7 +162,7 @@ La guida, passo dopo passo (in inglese): https://www.easyway-planner.com/premier
 Se si blocca, risponda a questa e-mail: la aiuto io.
 
 {{signature}}`],
-    pt: ['As suas moradas do dia no mapa, sem voltar a escrevê-las', `Olá,
+    pt: ['Coloque as moradas do dia no mapa', `Olá,
 
 Sou o programador do Easy Way. Não precisa de voltar a escrever as suas moradas uma a uma: cole a sua lista, ou tire uma fotografia à sua folha de rota, e a app coloca-as no mapa.
 
