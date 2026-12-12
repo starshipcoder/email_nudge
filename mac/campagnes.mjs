@@ -3,7 +3,7 @@
 // Une campagne ne vise que des inscrits de l'app (essais, payants, actifs), jamais une liste venue d'ailleurs.
 import { randomBytes } from 'node:crypto';
 import { adressesArretees, cleUtilisateur } from './envoi.mjs';
-import { peutRecevoir, personne } from './regle.mjs';
+import { HORS_PUBLIC, peutRecevoir, personne } from './regle.mjs';
 import { CHAMPS_USERS, ligneUtilisateur } from './suivi.mjs';
 import { LANGUES, langueCampagne, langueDePersonne } from './langues.mjs';
 
@@ -81,7 +81,7 @@ const RELECTURE_USAGE = {
 // Usage illisible (personne non reliée, base Mixpanel en retard ou absente) : jamais d'expiration, un point à vérifier,
 // que la porte retient ; la passe le lève seule quand l'usage redevient lisible, le fondateur par « C'est vérifié ».
 export const RAISON_ILLISIBLE = 'usage illisible dans Mixpanel : le public de la campagne n’a pas pu être relu';
-export const HORS_PUBLIC = 'plus dans le public : ';
+export { HORS_PUBLIC };
 const usageLisible = (u) => Boolean(u) && u.lisible !== false;
 
 const estTest = (nom) => /^TEST\b/.test(nom);
@@ -217,7 +217,9 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
   }
   // EW-104 : le verdict de chaque action (ou membre à relancer) : { hors: raison }, { illisible: true } ou null (dans le
   // public). lignes : les inscrits déjà lus, sinon chacun est lu. Un usage qui ne se lit pas ne fait jamais tomber l'appel.
-  async function relirePublic(actions, lignes = null) {
+  // usages : l'usage Mixpanel déjà lu pendant ce lot, par identifiant RevenueCat (la base ne change qu'au relevé de nuit) ;
+  // l'inscrit, lui, est toujours relu.
+  async function relirePublic(actions, lignes = null, usages = new Map()) {
     const t = maintenant().getTime();
     const filtres = new Map();
     for (const a of actions) {
@@ -232,8 +234,10 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
       lus.set(a.user_id, lignes ? lignes.get(a.user_id) ?? null : u ? ligneUtilisateur(u) : null);
     }
     const rcs = [...new Set(actions.filter((a) => RELECTURE_USAGE[filtreDe(a)]).map((a) => lus.get(a.user_id)?.rc).filter(Boolean))];
-    let usage = null;
-    if (rcs.length && usageDe) { try { usage = await usageDe(rcs); } catch { usage = null; } }
+    const manquants = rcs.filter((rc) => !usages.has(rc));
+    if (manquants.length && usageDe) {
+      try { const lu = await usageDe(manquants); for (const rc of manquants) usages.set(rc, lu.get(rc) ?? null); } catch { /* illisible */ }
+    }
     const verdicts = new Map();
     for (const a of actions) {
       const filtre = filtreDe(a); const l = lus.get(a.user_id);
@@ -242,7 +246,7 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
       const etat = RELECTURE_ETAT[filtre]?.(l, t) ?? null;
       if (etat) { verdicts.set(a, { hors: etat }); continue; }
       if (!RELECTURE_USAGE[filtre]) { verdicts.set(a, null); continue; }
-      const u = l.rc && usage ? usage.get(l.rc) : null;
+      const u = l.rc ? usages.get(l.rc) ?? null : null;
       if (!usageLisible(u)) { verdicts.set(a, { illisible: true }); continue; }
       const raison = RELECTURE_USAGE[filtre](u, t);
       verdicts.set(a, raison ? { hors: raison } : null);
@@ -364,14 +368,17 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
         .sort((a, b) => a.id.localeCompare(b.id));
       let envoyes = 0; let bloques = 0; let restants = 0; let horsPublic = 0;
       // EW-104 : le public est relu avant d'envoyer ; hors public, l'action expire ; usage illisible, elle attend sa vérification.
-      const verdicts = await relirePublic(pretes);
+      // BUG-EW-25 : il se relit encore juste avant chaque envoi, dans la porte : qui en sort pendant le lot ne reçoit rien.
+      const usages = new Map();
+      const verdicts = await relirePublic(pretes, null, usages);
       for (const [i, a] of pretes.entries()) {
         const v = verdicts.get(a);
         if (v?.hors) { await appliquer(a, v); bloques += 1; horsPublic += 1; continue; }
         if (v?.illisible && a.verifie !== RAISON_ILLISIBLE) { await appliquer(a, v); bloques += 1; continue; }
         if (!v && a.a_verifier === RAISON_ILLISIBLE) await appliquer(a, null);
-        const r = await porte.envoyerAction(a.id);
+        const r = await porte.envoyerAction(a.id, { relirePublic: async () => (await relirePublic([a], null, usages)).get(a) });
         await suivreMembre(a, r);
+        if (String(r.raison ?? '').startsWith(HORS_PUBLIC)) horsPublic += 1;
         if (r.statut === 'envoye') envoyes += 1;
         else if (r.statut === 'a_blanc') { envoyes += 1; continue; }
         else if (r.statut === 'bloquee' && (ARRETS.has(r.raison) || /^réglage manquant/.test(r.raison))) {
@@ -387,12 +394,14 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
     // de test ne touche pas la personne : il ne relit rien.
     async envoyerUne(actionId, options) {
       const a = await db.lire('crm_actions', actionId);
-      if (a?.campagne_id && options?.canal !== 'test_moi' && ['prete', 'reportee'].includes(a.statut)) {
-        const v = (await relirePublic([a])).get(a);
+      const usages = new Map();
+      const relire = a?.campagne_id && options?.canal !== 'test_moi';
+      if (relire && ['prete', 'reportee'].includes(a.statut)) {
+        const v = (await relirePublic([a], null, usages)).get(a);
         if (v?.hors) { await appliquer(a, v); return { statut: 'bloquee', raison: `${HORS_PUBLIC}${v.hors}` }; }
         await appliquer(a, v);
       }
-      const r = await porte.envoyerAction(actionId, options);
+      const r = await porte.envoyerAction(actionId, relire ? { ...options, relirePublic: async () => (await relirePublic([a], null, usages)).get(a) } : options);
       if (a?.campagne_id && options?.canal !== 'test_moi') await suivreMembre(a, r);
       return r;
     },

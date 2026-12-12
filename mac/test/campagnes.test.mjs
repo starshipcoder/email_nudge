@@ -517,3 +517,68 @@ test('le texte des commerciaux partis : le français du fondateur mot pour mot, 
   assert.doesNotMatch(TEXTES_PARTIS.es.corps, /\b(tú|te|tu|tienes|probaste)\b/i);
   assert.doesNotMatch(TEXTES_PARTIS.pt.corps, /\btu\b/);
 });
+
+// BUG-EW-25 (relecture Codex, 12/12) : le public était relu une fois par lot ; qui en sort pendant le lot ne reçoit rien.
+test('le public se relit juste avant chaque envoi : sorti pendant le lot, l’e-mail ne part pas', async () => {
+  const parti = { lie: true, tournees: 2, payeur: false, dernier_jour: '2026-10-01', jours_4_semaines: 0, lisible: true };
+  const users = [1, 2, 3].map((n) => ({ id: `y${n}@exemple.fr`, locale: 'fr', role: 'field_sales', revenuecat_id: `y${n}` }));
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const envoyes = [];
+  // Pendant l'envoi au premier du lot : des deux autres, l'un change de métier, l'autre s'abonne (fiche Firebase).
+  const sorties = {};
+  const envoyerResend = async (m) => {
+    envoyes.push(m.to);
+    if (envoyes.length === 1) {
+      const [metier, abonne] = users.map((u) => u.id).filter((u) => u !== m.to);
+      sorties[metier] = 'plus dans le public : plus commercial';
+      sorties[abonne] = 'plus dans le public : payant';
+      await db.ecrire('users', metier, { role: 'delivery' });
+      await db.ecrire('users', abonne, { subscription_active: true, plan: 'annual' });
+    }
+    return { id: 'r' };
+  };
+  const porte = porteEnvoi({ db, maintenant: () => T0, lireRevenueCat: async () => ({}), envoyerResend });
+  const c = campagnes(db, { porte, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, parti])) });
+  const id = await c.creer(CAMPAGNE_PARTIS);
+  assert.deepEqual(await c.preparer(id), { membres: 3 });
+  assert.deepEqual(await c.envoyer(id), { envoyes: 1, bloques: 2, restants: 0, hors_public: 2 });
+  assert.equal(envoyes.length, 1);
+  for (const [qui, raison] of Object.entries(sorties)) {
+    const a = (await db.lister('crm_actions')).find((x) => x.user_id === qui);
+    assert.equal(a.raison, raison);
+    assert.equal(a.statut, 'expiree');
+    assert.equal((await c.une(id)).membres.find((x) => x.user_id === qui).statut, 'exclu');
+  }
+});
+
+// BUG-EW-25 : une réponse rangée seulement dans les messages reçus (relais Gmail), sans fiche ni membre « a répondu ».
+test('une réponse rangée seulement dans les messages reçus arrête l’envoi et la relance', async () => {
+  const parti = { lie: true, tournees: 2, payeur: false, dernier_jour: '2026-10-01', jours_4_semaines: 0, lisible: true };
+  const users = [1, 2].map((n) => ({ id: `x${n}@exemple.fr`, locale: 'fr', role: 'field_sales', revenuecat_id: `x${n}` }));
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES] });
+  const envoyes = [];
+  const porte = porteEnvoi({ db, maintenant: () => T0, lireRevenueCat: async () => ({}), envoyerResend: async (m) => { envoyes.push(m.to); return { id: 'r' }; } });
+  const c = campagnes(db, { porte, maintenant: () => T0, usageDe: async (rcs) => new Map(rcs.map((rc) => [rc, parti])) });
+  const id = await c.creer(CAMPAGNE_PARTIS);
+  assert.deepEqual(await c.preparer(id), { membres: 2 });
+  // Après la préparation, une réponse de x1 arrive par Gmail : seul un message reçu est écrit, par sa clé.
+  await db.ecrire('crm_messages', 'g1', { cle: cleUtilisateur('x1@exemple.fr'), sens: 'recu', source: 'gmail', le: T0.toISOString() });
+  assert.deepEqual(await c.envoyer(id), { envoyes: 1, bloques: 1, restants: 0 });
+  assert.deepEqual(envoyes, ['x2@exemple.fr']);
+  assert.equal((await db.lister('crm_actions')).find((a) => a.user_id === 'x1@exemple.fr').raison, 'a déjà répondu');
+
+  // La relance d'une campagne ordinaire : une réponse reçue après l'envoi, rangée seulement dans les messages.
+  const m = monter();
+  const autre = await m.c.creer(BRUT);
+  await m.c.preparer(autre);
+  await m.c.envoyer(autre);
+  m.avancer(1);
+  await m.db.ecrire('crm_messages', 'g2', { user_id: 'a@exemple.fr', sens: 'recu', source: 'gmail', le: jours(1).toISOString() });
+  // Un message envoyé par le fondateur ne compte pas comme une réponse.
+  await m.db.ecrire('crm_messages', 'w1', { user_id: 'b@exemple.fr', sens: 'envoye', source: 'whatsapp', le: jours(1).toISOString() });
+  m.avancer(2);
+  await m.c.relances();
+  const relance = async (qui) => (await m.db.lister('crm_actions')).find((a) => a.type === 'campagne_relance' && a.user_id === qui);
+  assert.equal((await m.c.envoyerUne((await relance('a@exemple.fr')).id)).raison, 'a répondu');
+  assert.equal((await m.c.envoyerUne((await relance('b@exemple.fr')).id)).statut, 'envoye');
+});

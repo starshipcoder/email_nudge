@@ -15,6 +15,8 @@ export const ECART_HEURES = 72;
 // doit partir au moins 60 + 72 h avant la fin d'un essai (EW-72).
 export const AVANT_FIN_ESSAI = (60 + ECART_HEURES) * H;
 export const RAISON_ONBOARDING_FINI = 'onboarding fini entre-temps';
+// EW-104 : une campagne sortie de son public expire avec cette raison (campagnes.mjs, `relirePublic`).
+export const HORS_PUBLIC = 'plus dans le public : ';
 
 // Ce que RevenueCat dit de l'abonnement, réduit à ce qui décide un envoi.
 export function lireAbonne(abonne, maintenant) {
@@ -81,7 +83,8 @@ const lu = (p, champ) => {
 const enCours = (a) => ['prete', 'reportee', 'envoyee'].includes(a.statut);
 
 // Les règles, chacune dit sa raison ou rien. p : { id (l'adresse), user, fiche, arretee, actions (les autres actions de
-// la personne), action (celle qu'on juge, si elle existe), dossier, revenuecat (brut), abonne, clients, membre }.
+// la personne), action (celle qu'on juge, si elle existe), dossier, revenuecat (brut), abonne, clients, membre, recus (ses
+// messages reçus, Gmail ou WhatsApp, lus par la porte), public (le public de sa campagne relu juste avant l'envoi) }.
 const REGLES = {
   arret: (p) => (p.arretee || p.fiche?.desinscrit ? 'désinscrit' : null),
   rebond: (p) => (p.fiche?.adresse_invalide ? 'adresse en rebond' : null),
@@ -123,17 +126,23 @@ const REGLES = {
     const fin = new Date(p.user?.trial_end_date ?? NaN).getTime();
     return Number.isFinite(fin) && fin - AVANT_FIN_ESSAI <= maintenant.getTime() ? "rappel de fin d'essai proche" : null;
   },
-  // Une relance de campagne ne part jamais à qui a répondu, ni à qui a répondu par Gmail après l'envoi.
+  // EW-104, BUG-EW-25 : le public d'une campagne, relu juste avant chaque envoi, pas une fois par lot.
+  public: (p) => (p.public?.hors ? `${HORS_PUBLIC}${p.public.hors}` : null),
+  // Une relance de campagne ne part jamais à qui a répondu, ni à qui a répondu par Gmail après l'envoi : la fiche, ou un
+  // message reçu, même rangé seulement dans les messages (BUG-EW-25).
   repondu: (p) => {
     if (p.membre === undefined) return null;
     if (!p.membre || ['repondu', 'exclu'].includes(p.membre.statut)) return 'a répondu';
-    return p.fiche?.a_repondu_le && p.membre.envoye_le && new Date(p.fiche.a_repondu_le) > new Date(p.membre.envoye_le) ? 'a répondu' : null;
+    if (!p.membre.envoye_le) return null;
+    const envoi = new Date(p.membre.envoye_le);
+    return [p.fiche?.a_repondu_le, ...(p.recus ?? []).map((m) => m.le)].some((le) => le && new Date(le) > envoi) ? 'a répondu' : null;
   },
   // Les commerciaux partis (fondateur, 08/12, EW-98) : jamais à qui a déjà répondu, à un e-mail d'Iris (fiche, membre)
   // ou au questionnaire de départ de l'app (fiche `users`), même après la préparation de la campagne.
   deja_repondu: (p) => {
     if (p.action?.filtre !== 'commerciaux_partis') return null;
-    if (p.fiche?.a_repondu_le || p.membre?.statut === 'repondu') return 'a déjà répondu';
+    // BUG-EW-25 : une réponse rangée seulement dans les messages reçus compte aussi.
+    if (p.fiche?.a_repondu_le || p.membre?.statut === 'repondu' || p.recus?.length) return 'a déjà répondu';
     return p.user?.churn_survey_reason || p.user?.churn_survey_answered_at ? 'a répondu au questionnaire de départ' : null;
   },
   // L'abonnement relu chez RevenueCat juste avant l'envoi.

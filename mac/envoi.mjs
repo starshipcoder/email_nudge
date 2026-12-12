@@ -82,6 +82,15 @@ export async function actionsDe(db, userId) {
   return db.chercher ? db.chercher('crm_actions', 'user_id', userId) : (await db.lister('crm_actions')).filter((a) => a.user_id === userId);
 }
 
+// Les messages reçus d'une personne (Gmail, WhatsApp), par sa clé ou son adresse : le relais peut n'écrire que l'une.
+export async function recusDe(db, userId) {
+  const parCle = db.chercher ? await db.chercher('crm_messages', 'cle', cleUtilisateur(userId)) : null;
+  const parId = db.chercher ? await db.chercher('crm_messages', 'user_id', userId) : null;
+  const tous = parCle ? [...parCle, ...parId] : await db.lister('crm_messages');
+  const c = cleUtilisateur(userId);
+  return [...new Map(tous.filter((m) => m.sens === 'recu' && (m.cle ?? (m.user_id ? cleUtilisateur(m.user_id) : null)) === c).map((m) => [m.id, m])).values()];
+}
+
 const debutJourParis = (d) => {
   const jour = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(d);
   const decalage = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Paris' })).getTime() - new Date(d.toLocaleString('en-US', { timeZone: 'UTC' })).getTime();
@@ -96,7 +105,8 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
 
   return {
     // canal : 'email' (au destinataire) ou 'test_moi' (le texte part à l'adresse de test, l'action ne bouge pas).
-    async envoyerAction(actionId, { canal = 'email' } = {}) {
+    // relirePublic : pour une campagne, relit son public juste avant l'envoi (campagnes.mjs ; BUG-EW-25).
+    async envoyerAction(actionId, { canal = 'email', relirePublic = null } = {}) {
       const t = maintenant();
       const reglages = (await db.lire('crm_reglages', 'general')) ?? { envois_coupes: true, a_blanc: true };
       if (reglages.envois_coupes !== false) return { statut: 'bloquee', raison: 'envois coupés' };
@@ -141,8 +151,12 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       const arretees = await adressesArretees(db, await db.lister('crm_fiches'));
       // EW-98 : le membre se relit aussi pour une campagne aux commerciaux partis (« a déjà répondu »).
       const membre = action.type === 'campagne_relance' || (action.type === 'campagne' && action.filtre === 'commerciaux_partis') ? await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`) : undefined;
+      // BUG-EW-25 : une réponse rangée seulement dans les messages reçus (relais Gmail) arrête aussi la campagne et sa relance ;
+      // le public de la campagne se relit ici, juste avant l'envoi, pas une fois pour tout le lot.
+      const recus = membre !== undefined ? await recusDe(db, action.user_id) : undefined;
+      const verdictPublic = relirePublic ? await relirePublic() : undefined;
       const p = personne({ userId: action.user_id, user: user ?? null, fiches: new Map([[cleUtilisateur(action.user_id), fiche]]), arretees,
-        actions: await actionsDe(db, action.user_id), action, membre });
+        actions: await actionsDe(db, action.user_id), action, membre, recus, public: verdictPublic });
       const refuser = (raison) => (issue(raison) === 'bloquee' ? bloquer(action, raison, true)
         : db.ecrire('crm_actions', action.id, { statut: 'expiree', raison, maj_le: t }).then(() => ({ statut: 'bloquee', raison })));
       let raison = peutRecevoir(p, action.type, t);

@@ -20,10 +20,10 @@ export const SORTES = {
   onboarding: { nom: 'Onboarding abandonné', regles: ['onboarding_fini', 'ancien', 'abonnement'], revenuecat: true, textes: true, fenetre: [1 * JOUR, 14 * JOUR], echeance: 7 * JOUR, depuis: 'préparation' },
   // Dès que la version qui corrige son bug est en vente sur son store ; 30 jours pour partir.
   bug_corrige: { nom: 'Bug corrigé', regles: [], sans_ecart: true, textes: true, echeance: 30 * JOUR, depuis: 'préparation' },
-  // Les campagnes : texte écrit par le fondateur, public relu avant chaque envoi (EW-104) ; les commerciaux partis, jamais
+  // Les campagnes : texte écrit par le fondateur, public relu juste avant chaque envoi (EW-104, BUG-EW-25) ; les commerciaux partis, jamais
   // à qui a déjà répondu (EW-98).
-  campagne: { nom: 'Campagne', regles: ['deja_repondu', 'abonnement'], echeance: 30 * JOUR, depuis: 'préparation' },
-  campagne_relance: { nom: 'Relance de campagne', regles: ['repondu', 'deja_repondu', 'abonnement'], depuis: 'envoi' },
+  campagne: { nom: 'Campagne', regles: ['public', 'deja_repondu', 'abonnement'], echeance: 30 * JOUR, depuis: 'préparation' },
+  campagne_relance: { nom: 'Relance de campagne', regles: ['public', 'repondu', 'deja_repondu', 'abonnement'], depuis: 'envoi' },
 };
 
 // INT-EW-94 : chaque sorte d'e-mail automatique se met « en essai » tant que le fondateur n'est pas satisfait du texte.
