@@ -25,6 +25,14 @@ test('recherche par e-mail, identifiant RevenueCat exact ou prénom, et filtres'
   assert.deepEqual(filtrer(lignes).map((l) => l.id), ['b@exemple.fr', 'a@exemple.fr', 'c@exemple.fr']);
 });
 
+test('sous « Partis », le départ le plus récent vient en tête, même d’un ancien inscrit', () => {
+  const lignes = [
+    { id: 'neuf@exemple.fr', created_at: '2026-12-01T10:00:00Z', churned_at: '2026-12-02T00:00:00Z' },
+    { id: 'ancien@exemple.fr', created_at: '2026-05-01T10:00:00Z', churned_at: '2026-12-14T00:00:00Z' },
+  ].map(ligneUtilisateur);
+  assert.deepEqual(filtrer(lignes, { filtre: 'partis' }).map((l) => l.id), ['ancien@exemple.fr', 'neuf@exemple.fr']);
+});
+
 test('corriger un prénom écrit le seul champ first_name et le journal, sans e-mail', async () => {
   const db = baseEnMemoire({ users: inscrits() });
   const s = suivi(db);

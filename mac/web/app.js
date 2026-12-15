@@ -185,13 +185,13 @@ async function utilisateurs() {
         <button id="arret-confirmer" class="danger" hidden>Confirmer : arrêter pour de bon</button></div>
       <p class="message" id="arret-msg"></p></div>
     <p class="doux" id="compte">Chargement…</p><div class="carte defile"><table><thead><tr>
-    <th>Inscrit le</th><th>E-mail</th><th>Prénom</th><th>État</th><th>Rôle</th><th>Tournées</th><th>Langue</th></tr></thead><tbody id="lignes"></tbody></table></div>`;
+    <th>Inscrit le</th>${recherche.filtre === 'partis' ? '<th>Parti le</th>' : ''}<th>E-mail</th><th>Prénom</th><th>État</th><th>Rôle</th><th>Tournées</th><th>Langue</th></tr></thead><tbody id="lignes"></tbody></table></div>`;
   const remplir = async (frais = false) => {
     const params = new URLSearchParams({ q: recherche.q, filtre: recherche.filtre, ...(recherche.tout ? { tout: '1' } : {}), ...(frais ? { frais: '1' } : {}) });
     const { total, trouves, lignes } = await api(`utilisateurs?${params}`);
     document.getElementById('compte').textContent = `${trouves} sur ${total} inscrits${trouves > lignes.length ? ` (les ${lignes.length} plus récents affichés)` : ''}`;
     document.getElementById('lignes').innerHTML = lignes.map((l) => `<tr data-id="${echapper(l.id)}">
-      <td>${date(l.inscrit_le)}</td><td>${echapper(l.email)}${l.test ? ' <span class="puce">test</span>' : ''}</td><td>${echapper(l.prenom)}</td>
+      <td>${date(l.inscrit_le)}</td>${recherche.filtre === 'partis' ? `<td>${date(l.parti_le)}</td>` : ''}<td>${echapper(l.email)}${l.test ? ' <span class="puce">test</span>' : ''}</td><td>${echapper(l.prenom)}</td>
       <td><span class="puce ${l.etat}">${ETATS[l.etat]}</span></td><td>${echapper(l.role)}</td><td>${l.tournees}</td><td>${echapper(l.langue)}</td></tr>`).join('');
   };
   let minuterie;

@@ -41,7 +41,11 @@ export function filtrer(lignes, { q = '', filtre = '' } = {}) {
   return lignes
     .filter((l) => !filtre || (FILTRES[filtre] ?? (() => true))(l))
     .filter((l) => !texte || l.email.toLowerCase().includes(texte) || l.rc === q.trim() || l.prenom.toLowerCase().includes(texte))
-    .sort((a, b) => String(b.inscrit_le ?? '').localeCompare(String(a.inscrit_le ?? '')));
+    // Sous « Partis », le départ le plus récent d'abord : trié par inscription, un ancien inscrit parti hier tombait
+    // au-delà des 50 lignes affichées (fondateur, 15/12 : « j'ai eu des churn mais je les vois pas »).
+    .sort(filtre === 'partis'
+      ? (a, b) => String(b.parti_le ?? '').localeCompare(String(a.parti_le ?? ''))
+      : (a, b) => String(b.inscrit_le ?? '').localeCompare(String(a.inscrit_le ?? '')));
 }
 
 export function nettoyerPrenom(prenom) {
