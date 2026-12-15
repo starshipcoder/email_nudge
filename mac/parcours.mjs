@@ -8,7 +8,7 @@ export const BESOINS = { MaxVisits: 'beaucoup de visites', AdvancedRouting: 'des
   AdaptRoute: 'adapter la tournée en route', TrackClients: 'suivre ses clients', FindProspects: 'trouver des prospects', FindHotel: 'trouver un hôtel' };
 export const SOURCES = { excel: 'un fichier Excel', csv: 'un fichier CSV', gsheet: 'Google Sheets', googlesheets: 'Google Sheets', native: 'les contacts du téléphone',
   phone: 'les contacts du téléphone', contacts: 'les contacts du téléphone', crm: 'un CRM', paste: 'une liste collée', map: 'la carte' };
-const IMPORTS = { Csv: 'CSV', Excel: 'Excel', Gsheet: 'Google Sheets', Native: 'contacts du téléphone' };
+export const IMPORTS = { Csv: 'CSV', Excel: 'Excel', Gsheet: 'Google Sheets', Native: 'contacts du téléphone' };
 
 export function parcoursDe(mp, personne) {
   if (!mp || !personne) return null;
