@@ -83,3 +83,15 @@ test('INT-EW-94 : une action d’une sorte en essai ne sonne pas, les autres oui
   assert.equal(envoyes.length, 1);
   assert.doesNotMatch(envoyes[0].texte, /bienvenue/);
 });
+
+test('envoi automatique allumé : ce qui part seul ne sonne pas ; ce qui attend le fondateur sonne encore', async () => {
+  const { actionsQuiSonnent } = await import('../sortes.mjs');
+  const ids = (actions, reglages) => actionsQuiSonnent(actions, { en_essai: [], ...reglages }).map((a) => a.id);
+  const actions = [{ id: 'b', type: 'bienvenue', statut: 'prete' }, { id: 'r', type: 'resiliation', statut: 'prete' },
+    { id: 'v', type: 'bienvenue', statut: 'prete', a_verifier: 'la langue' }, { id: 't', type: 'essai_j2', statut: 'prete', a_retraduire: true },
+    { id: 'p', type: 'bienvenue', statut: 'reportee' }, { id: 'g', type: 'bug_corrige', statut: 'prete' }, { id: 'c', type: 'campagne_relance', statut: 'prete' }];
+  assert.deepEqual(ids(actions, { envoi_auto: true, envois_coupes: false }), ['v', 't', 'p', 'g', 'c']);
+  // Éteint, coupé après une plainte, ou envois coupés : rien ne part seul, tout sonne.
+  assert.deepEqual(ids(actions, { envoi_auto: false, envois_coupes: false }), ['b', 'r', 'v', 't', 'p', 'g', 'c']);
+  assert.deepEqual(ids(actions, { envoi_auto: true, envois_coupes: true }), ['b', 'r', 'v', 't', 'p', 'g', 'c']);
+});

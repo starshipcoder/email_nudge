@@ -6,6 +6,9 @@
 // action « à vérifier » ou à retraduire. Sans retours de livraison lisibles (Resend), rien ne part cette passe.
 export const SORTES_ENVOI_AUTO = ['essai_j2', 'resiliation', 'essai_annule', 'bienvenue', 'premiers_clients', 'onboarding'];
 
+// Ce que la passe envoie sans le fondateur, l'envoi automatique allumé : elle ne sonne donc pas (sortes.mjs, actionsQuiSonnent).
+export const partSeule = (a) => a.statut === 'prete' && SORTES_ENVOI_AUTO.includes(a.type) && !a.a_verifier && !a.a_retraduire;
+
 // L'heure à Paris, en nombre (toLocaleString en fr-FR rend « 08 h », que Number lit NaN).
 export function heureParis(date) {
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).format(date));
@@ -28,7 +31,7 @@ export async function envoisAuto({ db, envoyer, livraison = null, maintenant = (
     return { actif: false, coupe };
   }
   const pretes = (await db.lister('crm_actions'))
-    .filter((a) => a.statut === 'prete' && SORTES_ENVOI_AUTO.includes(a.type) && !a.a_verifier && !a.a_retraduire)
+    .filter(partSeule)
     .sort((a, b) => String(a.echeance ?? '9999').localeCompare(String(b.echeance ?? '9999')) || a.id.localeCompare(b.id));
   let envoyes = 0; let bloques = 0; let restants = 0;
   for (const [i, a] of pretes.entries()) {

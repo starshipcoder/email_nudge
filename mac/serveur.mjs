@@ -333,7 +333,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const [lus, actions, reponses] = await Promise.all([db.lire('crm_reglages', 'general'), s.aujourdhui(), s.reponses()]);
       const reglages = lus ?? {};
       const actif = reglages.notif_telephone ?? true;
-      // Une sorte en essai (INT-EW-94) ne sonne pas : elle ne peut pas partir.
+      // Ni une sorte en essai (INT-EW-94), ni ce qui part seul, ne sonne.
       await veille({ actions: actionsQuiSonnent(actions, reglages), reponses, orphelines, echec, actif: actif !== false });
       await veilleGestes({ actif: actif !== false }).catch((e) => console.error('ntfy gestes', e.message));
     } catch (e) { console.error('ntfy', e.message); }
@@ -407,8 +407,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const alerte = vieille ? 'pas de passe depuis plus de 2 h' : sante.ok === false ? (sante.problemes ?? []).join(', ') : '';
       // L'alerte des gestes de la nuit (EW-36), si elle date d'hier : sa ligne, sans rang ni replay.
       const gestes = ligneGestesDHier(undefined, maintenant);
-      const [actions, reponses] = await Promise.all([s.aujourdhui(), s.reponses()]);
-      notifier(actions.length, reponses.length, [alerte, gestes].filter(Boolean).join(', '));
+      const [reglages, actions, reponses] = await Promise.all([db.lire('crm_reglages', 'general'), s.aujourdhui(), s.reponses()]);
+      notifier(actionsQuiSonnent(actions, reglages ?? {}).length, reponses.length, [alerte, gestes].filter(Boolean).join(', '));
     } catch (e) { notifier(0, 0, `Iris CRM ne lit plus sa base : ${e.message}`); }
   }, 60 * 1000);
 }

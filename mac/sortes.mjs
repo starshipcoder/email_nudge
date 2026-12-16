@@ -3,6 +3,8 @@
 // est relu chez RevenueCat avant l'envoi (sans identifiant, elle ne part pas). `sans_ecart` : l'écart de 72 h ne la retient
 // pas. `textes` : son texte se rend depuis le modèle à l'affichage et à l'envoi (modeles.mjs, `texteDe`). `echeance` : quand
 // elle expire, comptée depuis `depuis`. Les chemins de préparation lisent ces lignes (preparer.mjs, contacter.mjs, bugs.mjs).
+import { partSeule } from './auto.mjs';
+
 const H = 3600000;
 const JOUR = 24 * H;
 export const SORTES = {
@@ -43,5 +45,9 @@ export function listeEnEssai(reglages) {
 }
 export const enEssai = (reglages, type) => listeEnEssai(reglages).includes(type);
 
-// Ce qui peut sonner sur le téléphone : une sorte en essai ne part pas, elle ne sonne donc pas.
-export const actionsQuiSonnent = (actions, reglages) => actions.filter((a) => !enEssai(reglages, a.type));
+// Ce qui sonne : ce qui attend le fondateur. Ni une sorte en essai (elle ne part pas), ni, l'envoi automatique allumé, ce
+// qui part seul (fondateur, 16/12 : une bienvenue créée la nuit sonnait en attendant 8 h).
+export const actionsQuiSonnent = (actions, reglages) => {
+  const auto = reglages?.envoi_auto === true && reglages.envois_coupes === false;
+  return actions.filter((a) => !enEssai(reglages, a.type) && !(auto && partSeule(a)));
+};
