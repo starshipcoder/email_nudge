@@ -8,6 +8,7 @@ La page de suivi des utilisateurs d'Easy Way, servie sur le Mac seulement (`http
 - `web/` : la page.
 - `installer.sh` : la lance au démarrage du Mac (launchd).
 - Tests : `node --test mac/test/suivi.test.mjs` (base en mémoire, sans réseau).
+- `node mac/compter-envois.mjs [dossier]` : le compte des e-mails partis, par sorte et par jour, sans donnée personnelle, en lecture seule (INT-EW-144). Le relevé que lisent les études : `node mac/compter-envois.mjs ../hephaistos/research/donnees`.
 - « Aujourd'hui » ne lit que les actions prêtes ou reportées et les messages reçus, par une requête Firestore filtrée (`firestore.mjs`, `chercher`), jamais tout l'historique (BUG-EW-16). `node mac/mesurer-aujourdhui.mjs` compare les deux lectures sur la vraie base, en nombres seulement.
 - L'index des identifiants (`iris-index-ids.json`) se construit dans un fil à part (`index-ids-travail.mjs`), jamais dans celui du serveur, qui se figeait plus de 3 minutes après chaque relevé de nuit : la page lit l'index prêt, ou en attendant le dernier gardé ; la passe et les filtres de campagne (`usageDe`), qui choisissent des destinataires, attendent l'index à jour. « Aujourd'hui » lit ses actions et ses réponses en même temps (BUG-EW-19 ; `dossier.mjs`, `construireIndex` et `indexDisponible` ; tests : `mac/test/index-ids.test.mjs`).
 
