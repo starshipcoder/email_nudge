@@ -1,7 +1,7 @@
 // EW-72 (fondateur, 04/12) : une campagne, un seul objectif, que les nouveaux ajoutent leurs premiers clients.
 // - L'e-mail des premiers clients, à J2, une seule fois, seulement à qui n'a encore ajouté aucun client (preparer.mjs).
-// - Un groupe sans e-mail : une personne sur deux, tirée au hasard et de façon stable, ne reçoit ni la bienvenue ni cet
-//   e-mail, une fois la mesure commencée ; Iris garde qui est dans quel groupe (`crm_groupes`).
+// - Un groupe sans e-mail : une personne sur deux, tirée au hasard et de façon stable, ne reçoit pas cet e-mail ; Iris
+//   garde qui est dans quel groupe (`crm_groupes`). La bienvenue part à tout le monde (fondateur, 18/12, EW-156).
 // - La mesure : la part des nouveaux qui ajoutent au moins un client dans les 7 jours après l'inscription (fondateur, 08/12, Q-EW-72 : l'e-mail J2 part à J3 au plus tôt), groupe e-mail
 //   face au groupe sans e-mail ; seuil +10 points ; lecture après 6 semaines d'envoi (`crm_mesures/premiers_clients`).
 // Rien ne part d'ici. Aucune adresse dans ce qui est écrit : la clé de la fiche et l'identifiant RevenueCat.
@@ -36,6 +36,12 @@ export function dansLExperience(reglages, inscritLe) {
   if (!debut || !inscritLe) return false;
   return new Date(inscritLe).getTime() >= new Date(debut).getTime();
 }
+
+// EW-156 (fondateur, 18/12) : plus de tirage pour la bienvenue. Les groupes gardés depuis portent cette marque ; un groupe
+// « sans e-mail » gardé sans elle dit une personne écartée avant ce changement : elle n'est pas rattrapée.
+export const BIENVENUE_POUR_TOUS = { bienvenue: 'tous' };
+export const ecarteeDeLaBienvenue = (garde, reglages, inscritLe) => garde?.groupe === 'sans_email'
+  && garde.bienvenue !== BIENVENUE_POUR_TOUS.bienvenue && dansLExperience(reglages, inscritLe);
 
 // Lit dans la base Mixpanel du Mac (lecture seule) si une personne a ajouté un client entre deux instants.
 // Rend true, false, ou null quand on ne sait pas : personne non reliée à Mixpanel, ou base qui ne couvre pas la période.

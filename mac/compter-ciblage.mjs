@@ -6,7 +6,7 @@ import { clientFirestore } from './firestore.mjs';
 import { adressesArretees, cleAdresse, cleUtilisateur } from './envoi.mjs';
 import { CHAMPS_USERS, ligneUtilisateur } from './suivi.mjs';
 import { PAS_USAGE, abonnementDe as abonnementMixpanel, dossierDe, fermerSources, ouvrirSources, personneDe } from './dossier.mjs';
-import { dansLExperience, groupeDe } from './premiers-clients.mjs';
+import { ecarteeDeLaBienvenue } from './premiers-clients.mjs';
 import { estGros } from './contacter.mjs';
 import { abonnementDe, tableauEmails, tableauStatuts, texteCiblage, usageAu } from './ciblage.mjs';
 
@@ -14,8 +14,9 @@ const JOUR = 86400000;
 const maintenant = new Date();
 const t = maintenant.getTime();
 const db = clientFirestore();
-const [users, actions, envois, camps, fiches, reglages] = await Promise.all([db.lister('users', CHAMPS_USERS), db.lister('crm_actions'),
-  db.lister('crm_envois'), db.lister('crm_campagnes'), db.lister('crm_fiches'), db.lire('crm_reglages', 'general')]);
+const [users, actions, envois, camps, fiches, reglages, groupes] = await Promise.all([db.lister('users', CHAMPS_USERS), db.lister('crm_actions'),
+  db.lister('crm_envois'), db.lister('crm_campagnes'), db.lister('crm_fiches'), db.lire('crm_reglages', 'general'), db.lister('crm_groupes')]);
+const groupeGarde = new Map(groupes.map((g) => [g.id, g]));
 const parId = new Map(users.map((u) => [u.id, u]));
 const nomCampagne = new Map(camps.map((c) => [c.id, c.nom]));
 const sources = await ouvrirSources(undefined, { attendreIndex: true });
@@ -66,7 +67,7 @@ try {
       || (l.inscrit_le && t - new Date(l.inscrit_le).getTime() <= 90 * JOUR);
     if (!recent) continue;
     const silence = desinscrits.has(cleUtilisateur(u.id)) || arretees.has(cleAdresse(u.id)) ? 'désinscrits ou adresse arrêtée'
-      : dansLExperience(reglages, l.inscrit_le) && groupeDe(cleUtilisateur(u.id)) === 'sans_email' ? 'groupe sans e-mail (mesure des premiers clients)'
+      : ecarteeDeLaBienvenue(groupeGarde.get(cleUtilisateur(u.id)), reglages, l.inscrit_le) ? 'groupe sans e-mail, écartés avant la bienvenue pour tous (EW-156)'
         : oublies.has(u.id) ? 'résiliés après un essai oublié (sans e-mail, Q-EW-69)'
           : d && estGros(d) ? 'gros utilisateurs (plus d’e-mail depuis le 09/12)' : null;
     personnes.push({ statut: statutDuJour(u), silence });

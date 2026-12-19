@@ -93,20 +93,52 @@ test('le groupe reste celui du premier tirage, gardé dans Iris', async () => {
   assert.deepEqual(await db.lire('crm_groupes', cleUtilisateur(E1)), avant);
 });
 
-test('le groupe sans e-mail n’a pas de bienvenue une fois la mesure commencée, et jamais l’e-mail des premiers clients', async () => {
+const bienvenuesDe = async (db) => (await db.lister('crm_actions')).filter((a) => a.type === 'bienvenue').map((a) => a.user_id);
+
+test('la bienvenue va à tous, sans tirage (EW-156) ; le groupe sans e-mail n’a jamais l’e-mail des premiers clients', async () => {
   const users = [{ id: S1, revenuecat_id: 's1', locale: 'fr', created_at: il_y_a(2) }, { id: E1, revenuecat_id: 'r1', locale: 'fr', created_at: il_y_a(2) }];
-  // Avant le début de la mesure : la bienvenue se prépare pour les deux, comme avant.
-  const avant = await passe(users);
-  assert.equal((await avant.db.lister('crm_actions')).filter((a) => a.type === 'bienvenue').length, 2);
-  // Après : seulement le groupe e-mail ; un inscrit d'avant le début garde sa bienvenue.
-  const pendant = await passe(users, { reglages: { experience_premiers_clients_debut: il_y_a(5) } });
-  assert.deepEqual((await pendant.db.lister('crm_actions')).filter((a) => a.type === 'bienvenue').map((a) => a.user_id), [E1]);
-  assert.equal(pendant.r.evitees['groupe sans e-mail'], 1);
-  const vieux = await passe(users, { reglages: { experience_premiers_clients_debut: il_y_a(1) } });
-  assert.equal((await vieux.db.lister('crm_actions')).filter((a) => a.type === 'bienvenue').length, 2);
+  // Mesure pas commencée, commencée avant l'inscription, ou après : les deux groupes la reçoivent.
+  for (const reglages of [{}, { experience_premiers_clients_debut: il_y_a(5) }, { experience_premiers_clients_debut: il_y_a(1) }]) {
+    const { db } = await passe(users, { reglages });
+    assert.deepEqual(await bienvenuesDe(db), [S1, E1]);
+  }
   // À J2, rien pour le groupe sans e-mail.
   const j2 = await passe(users.map((u) => ({ ...u, created_at: il_y_a(50) })), { reglages: { experience_premiers_clients_debut: il_y_a(60) } });
   assert.deepEqual(j2.pc.map((a) => a.user_id), [E1]);
+});
+
+test('aucun rattrapage (EW-156) : qui a été écarté avant le changement ne reçoit pas de bienvenue, à aucune passe', async () => {
+  const [, S2, S3] = adresses('sans_email', 3, 's');
+  // Les groupes gardés par l'ancien code, sans la marque. S2, inscrit avant la mesure, n'avait pas été écarté ; S3 est nouveau.
+  const garde = (a, h) => ({ id: cleUtilisateur(a), experience: 'premiers_clients', groupe: 'sans_email', inscrit_le: il_y_a(h) });
+  const db = baseEnMemoire({
+    crm_reglages: [{ id: 'general', signature: SIG, experience_premiers_clients_debut: il_y_a(40) }],
+    users: [{ id: S1, revenuecat_id: 's1', created_at: il_y_a(20) }, { id: S2, revenuecat_id: 's2', created_at: il_y_a(50) }, { id: S3, revenuecat_id: 's3', created_at: il_y_a(1) }],
+    crm_groupes: [garde(S1, 20), garde(S2, 50)],
+  });
+  const une = (h) => preparer({ db, faits: [], tournees: () => 0, maintenant: new Date(T.getTime() + h * H), clientsEntre: lecteur() });
+  assert.equal((await une(0)).evitees['écarté avant la bienvenue pour tous'], 1);
+  assert.deepEqual(await bienvenuesDe(db), [S2, S3]);
+  await une(1);
+  assert.deepEqual(await bienvenuesDe(db), [S2, S3]);
+});
+
+test('une bienvenue dont l’écriture échoue se refait à la passe suivante, groupe sans e-mail compris (EW-156)', async () => {
+  const db = baseEnMemoire({ crm_reglages: [{ id: 'general', signature: SIG, experience_premiers_clients_debut: il_y_a(40) }], users: [{ id: S1, revenuecat_id: 's1', created_at: il_y_a(1) }] });
+  const creer = db.creer;
+  db.creer = async (c, ...reste) => { if (c === 'crm_actions') throw new Error('Firestore 503'); return creer(c, ...reste); };
+  assert.equal((await preparer({ db, faits: [], tournees: () => 0, maintenant: T })).erreurs, 1);
+  db.creer = creer;
+  await preparer({ db, faits: [], tournees: () => 0, maintenant: new Date(T.getTime() + H) });
+  assert.deepEqual(await bienvenuesDe(db), [S1]);
+});
+
+test('la bienvenue pour tous garde ses gardes (EW-156) : désinscrit, rebond, compte de test, adresse invalide, plus de 72 h', async () => {
+  const [A, B, C, D] = adresses('sans_email', 4, 'g');
+  const users = [A, B, C, D, 'pas-une-adresse'].map((id, i) => ({ id, revenuecat_id: `g${i}`, created_at: il_y_a(id === D ? 73 : 2), is_test_user: id === C }));
+  const { db } = await passe(users, { reglages: { experience_premiers_clients_debut: il_y_a(100) },
+    fiches: [{ id: cleUtilisateur(A), desinscrit: true }, { id: cleUtilisateur(B), adresse_invalide: true }] });
+  assert.deepEqual(await bienvenuesDe(db), []);
 });
 
 test('le rappel de fin d’essai passe avant : pas d’e-mail à moins de 60 + 72 h de la fin de l’essai', async () => {

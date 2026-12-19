@@ -315,11 +315,11 @@ export const SCENARIOS = [
     attendu: { bienvenue: 'envoyé', premiers_clients: 'rien de préparé', essai_j2: 'envoyé' },
     rien: { premiers_clients: 'le rappel de fin d’essai passe avant : il faudrait partir 60 + 72 h avant la fin de l’essai, soit avant J2' } },
   { id: 'premiers-clients-temoin', titre: 'Nouveau du groupe sans e-mail', cas: [2],
-    condition: 'S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail.', premiers_clients: true,
+    condition: 'S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le prive de l’e-mail des premiers clients, jamais de la bienvenue (EW-156).', premiers_clients: true,
     reglages: { experience_premiers_clients_debut: '2026-11-01T00:00:00Z' },
     etapes: [{ j: 0, h: '08:00', fait: 'inscription' }], jusqu_a: 6,
-    attendu: { bienvenue: 'rien de préparé', premiers_clients: 'rien de préparé' },
-    rien: { bienvenue: 'groupe sans e-mail', premiers_clients: 'groupe sans e-mail' } },
+    attendu: { bienvenue: 'envoyé', premiers_clients: 'rien de préparé' },
+    rien: { premiers_clients: 'groupe sans e-mail' } },
   // Une réponse par objection du questionnaire (fondateur, 26/11) : un scénario par suite de l'e-mail.
   ...[['tooExpensive', 'livreur', 'ios', 'trop cher, livreur sur iPhone'], ['tooExpensive', 'commercial', 'ios', 'trop cher, pas livreur'],
     ['tooExpensive', 'livreur', 'android', 'trop cher, livreur sur Android'], ['noNeedOfPremiumFeature', 'commercial', 'ios', 'fonctions payantes inutiles'],
@@ -345,9 +345,8 @@ export const ARBRE = [
   { si: 'Inscription avec une adresse', enfants: [
     { si: 'dans les 72 h', enfants: [
       { si: 'ancien utilisateur, nouveau compte', donne: null, sorte: 'bienvenue', scenarios: ['ancien-nouveau-compte'] },
-      { si: 'groupe sans e-mail, une fois la mesure commencée', donne: null, sorte: 'bienvenue', scenarios: ['premiers-clients-temoin'] },
       { si: 'livreur à l’onboarding', donne: 'Bienvenue du livreur', sorte: 'bienvenue', modele: 'bienvenue_livreur', scenarios: ['bienvenue-livreur'] },
-      { si: 'autre métier, ou inconnu', donne: 'Bienvenue', sorte: 'bienvenue', modele: 'bienvenue', scenarios: ['essai-ios-utilise'] }] }] },
+      { si: 'autre métier, ou inconnu', donne: 'Bienvenue', sorte: 'bienvenue', modele: 'bienvenue', scenarios: ['essai-ios-utilise', 'premiers-clients-temoin'] }] }] },
   { si: 'Nouveau, 2 jours après l’inscription (EW-72)', enfants: [
     { si: 'groupe sans e-mail (une personne sur deux)', donne: null, sorte: 'premiers_clients', scenarios: ['premiers-clients-temoin'] },
     { si: 'a déjà ajouté un client, même après la préparation', donne: null, sorte: 'premiers_clients', scenarios: ['premiers-clients-a-ajoute', 'premiers-clients-ajoute-apres-preparation'] },

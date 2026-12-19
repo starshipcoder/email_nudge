@@ -8,7 +8,6 @@ Simulation : rien ne part d’ici. Fichier produit par `node mac/carte.mjs` ; ne
 Inscription avec une adresse
 └─ dans les 72 h
    ├─ ancien utilisateur, nouveau compte ...................... aucun
-   ├─ groupe sans e-mail, une fois la mesure commencée ........ aucun
    ├─ livreur à l’onboarding .................................. Bienvenue du livreur
    └─ autre métier, ou inconnu ................................ Bienvenue
 Nouveau, 2 jours après l’inscription (EW-72)
@@ -398,8 +397,8 @@ Exemple : scénario « Onboarding abandonné ».
 | Nouveau en essai de 7 jours, sans aucun client | S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. | Bienvenue (fr) | préparé J0, envoyé J0 |
 | Nouveau en essai de 7 jours, sans aucun client | S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. | Rappel de fin d’essai (fr) | préparé J5, envoyé J5 |
 | Nouveau en essai de 7 jours, sans aucun client | S’inscrit et démarre un essai App Store de 7 jours le même matin ; n’ajoute aucun client ; groupe e-mail. | aucun | Premiers clients (J2) : rien de préparé (le rappel de fin d’essai passe avant : il faudrait partir 60 + 72 h avant la fin de l’essai, soit avant J2) |
-| Nouveau du groupe sans e-mail | S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail. | aucun | Bienvenue : rien de préparé (groupe sans e-mail) |
-| Nouveau du groupe sans e-mail | S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail. | aucun | Premiers clients (J2) : rien de préparé (groupe sans e-mail) |
+| Nouveau du groupe sans e-mail | S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le prive de l’e-mail des premiers clients, jamais de la bienvenue (EW-156). | Bienvenue (fr) | préparé J0, envoyé J0 |
+| Nouveau du groupe sans e-mail | S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le prive de l’e-mail des premiers clients, jamais de la bienvenue (EW-156). | aucun | Premiers clients (J2) : rien de préparé (groupe sans e-mail) |
 | Essai annulé : trop cher, livreur sur iPhone | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; livreur, App Store. | Essai annulé (fr) | préparé J3, envoyé J3 |
 | Essai annulé : trop cher, pas livreur | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; commercial, App Store. | Essai annulé (fr) | préparé J3, envoyé J3 |
 | Essai annulé : trop cher, livreur sur Android | Répond « trop cher » au questionnaire puis annule son essai le 3e jour ; livreur, Google Play. | Essai annulé (fr) | préparé J3, envoyé J3 |
@@ -1810,11 +1809,29 @@ Langue de la personne : français, d'après l'app.
 
 ### Nouveau du groupe sans e-mail
 
-Cas du bilan : 2. S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le met dans le groupe sans e-mail. J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
+Cas du bilan : 2. S’inscrit après le début de la mesure, sans essai, sans client ; le tirage le prive de l’e-mail des premiers clients, jamais de la bienvenue (EW-156). J0 : mardi 1 décembre 2026. Envoi simulé : chaque action part dès qu’elle est prête, à la passe qui la prépare.
 
-Résultat : Bienvenue, rien de préparé ; Premiers clients (J2), rien de préparé.
+Résultat : Bienvenue, envoyé ; Premiers clients (J2), rien de préparé.
 
 - J0 9 h : inscription avec une adresse (langue de l’app : fr)
+- J0 9 h : Bienvenue préparé
+- J0 9 h : Bienvenue envoyé
+
+#### Bienvenue : envoyé
+
+Langue de la personne : français, d'après l'app.
+
+> **Objet :** Mettez vos clients sur la carte
+>
+> Bonjour,
+>
+> Je suis le développeur d'Easy Way. Inutile de ressaisir vos clients un par un : l'app les prend là où ils sont déjà (contacts du téléphone, fichier Excel, export de votre CRM, photo d'une liste) et les place sur la carte à partir de leur adresse.
+>
+> Le guide, pas à pas : https://www.easyway-planner.com/premiers-clients?lang=fr
+>
+> Si ça bloque, répondez à cet e-mail : je vous aide.
+>
+> Harold
 
 ### Essai annulé : trop cher, livreur sur iPhone
 

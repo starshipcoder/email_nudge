@@ -5,7 +5,7 @@ import { adressesArretees, cleUtilisateur, rattraperArrets } from './envoi.mjs';
 import { estLivreur, suiteDepart, suiteEssai } from './modeles.mjs';
 import { aUtiliseEssai, departApresPremierDebit, resumer } from './dossier.mjs';
 import { langueDePersonne } from './langues.mjs';
-import { AGE_J2, AVANT_FIN_ESSAI, ECHEANCE_J2, EXPERIENCE, aDejaDesClients, dansLExperience, groupeDe } from './premiers-clients.mjs';
+import { AGE_J2, AVANT_FIN_ESSAI, BIENVENUE_POUR_TOUS, ECHEANCE_J2, EXPERIENCE, aDejaDesClients, ecarteeDeLaBienvenue, groupeDe } from './premiers-clients.mjs';
 import { issue, lecteurs, peutRecevoir, personne } from './regle.mjs';
 import { SORTES } from './sortes.mjs';
 
@@ -252,8 +252,8 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
   for (const u of bienvenues(inscrits, maintenant)) {
     const cle = cleUtilisateur(u.id);
     if (existantes.has(`bienvenue__${cle}`)) continue;
-    // EW-72 : une fois la mesure commencée, le groupe sans e-mail ne reçoit pas de bienvenue.
-    if (dansLExperience(reglages, u.created_at) && groupeDe(cle) === 'sans_email') { eviter('groupe sans e-mail'); continue; }
+    // EW-156 : plus de tirage, la bienvenue va à tous ; seul qui a été écarté avant ce changement n'est pas rattrapé.
+    if (groupeDe(cle) === 'sans_email' && ecarteeDeLaBienvenue(await db.lire('crm_groupes', cle), reglages, u.created_at)) { eviter('écarté avant la bienvenue pour tous'); continue; }
     const raison = await regard.juger(personneDe(u.id, u), 'bienvenue');
     if (raison) { eviter(raison); continue; }
     const dossier = regard.dossier(u);
@@ -266,7 +266,7 @@ export async function preparer({ db, faits, tournees, maintenant = new Date(), d
     // Un ancien utilisateur qui a recréé un compte n'est pas un nouveau : ni groupe, ni e-mail.
     if (await regard.ancien(u)) continue;
     const groupe = groupeDe(cle);
-    try { await db.creer('crm_groupes', cle, { experience: EXPERIENCE, groupe, inscrit_le: new Date(u.created_at), rc: u.revenuecat_id ?? null, cree_le: maintenant }); }
+    try { await db.creer('crm_groupes', cle, { experience: EXPERIENCE, groupe, ...BIENVENUE_POUR_TOUS, inscrit_le: new Date(u.created_at), rc: u.revenuecat_id ?? null, cree_le: maintenant }); }
     catch (erreur) { if (!/existe déjà/.test(String(erreur?.message))) erreurs += 1; }
     const id = `premiers_clients__${cle}`;
     if (groupe !== 'email' || existantes.has(id) || maintenant.getTime() - new Date(u.created_at).getTime() < AGE_J2) continue;
