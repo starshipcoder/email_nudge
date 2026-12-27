@@ -582,3 +582,34 @@ test('une réponse rangée seulement dans les messages reçus arrête l’envoi 
   assert.equal((await m.c.envoyerUne((await relance('a@exemple.fr')).id)).raison, 'a répondu');
   assert.equal((await m.c.envoyerUne((await relance('b@exemple.fr')).id)).statut, 'envoye');
 });
+
+// La version Entreprise (stratégie, rang 1 ; fondateur, 27/12 : « prépare l'envoi aux 30 pour le 05/01 ») : les
+// responsables commerciaux, sauf qui a déjà répondu à Iris ou reçu un e-mail d'elle depuis 45 jours.
+test('les responsables commerciaux : seulement eux, ni tests, ni qui a répondu, ni qui a reçu un e-mail d’Iris depuis 45 jours', async () => {
+  const { CAMPAGNE_RESPONSABLES, TEXTES_RESPONSABLES } = await import('../campagne-responsables.mjs');
+  const r = (n, plus = {}) => ({ id: `r${n}@exemple.fr`, locale: 'fr', role: 'sales_director', ...plus });
+  const users = [
+    r(1), r(2, { locale: 'de' }), r(3, { locale: '' }),
+    r(4, { is_test_user: true }),
+    r(5), // a répondu à un e-mail d'Iris
+    r(6), // un e-mail d'Iris il y a 20 jours
+    r(7), // un e-mail d'Iris il y a 60 jours : visé
+    { id: 'c1@exemple.fr', locale: 'fr', role: 'field_sales' },
+  ];
+  const db = baseEnMemoire({ users, crm_reglages: [REGLAGES],
+    crm_fiches: [{ id: cleUtilisateur('r5@exemple.fr'), a_repondu_le: jours(-90).toISOString() },
+      { id: cleUtilisateur('r6@exemple.fr'), dernier_envoi_le: jours(-20).toISOString() },
+      { id: cleUtilisateur('r7@exemple.fr'), dernier_envoi_le: jours(-60).toISOString() }] });
+  const c = campagnes(db, { porte: null, maintenant: () => T0 });
+  const id = await c.creer(CAMPAGNE_RESPONSABLES);
+  assert.deepEqual(await c.preparer(id), { membres: 4 });
+  const parId = Object.fromEntries((await db.lister('crm_actions')).filter((a) => a.type === 'campagne').map((a) => [a.user_id, a]));
+  assert.deepEqual(Object.keys(parId).sort(), ['r1@exemple.fr', 'r2@exemple.fr', 'r3@exemple.fr', 'r7@exemple.fr']);
+  assert.equal(parId['r2@exemple.fr'].sujet, TEXTES_RESPONSABLES.de.sujet);
+  assert.equal(parId['r3@exemple.fr'].langue, 'en');
+  for (const t of Object.values(TEXTES_RESPONSABLES)) {
+    assert.ok(t.sujet.length < 60);
+    assert.match(t.corps, /\n\{\{signature\}\}$/);
+    assert.doesNotMatch(`${t.sujet} ${t.corps}`, /—|https?:|%|€/);
+  }
+});

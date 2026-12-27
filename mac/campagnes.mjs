@@ -26,6 +26,8 @@ export const FILTRES_CAMPAGNE = {
   commerciaux_partis_essai: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc),
   // EW-98 (fondateur, 07/12) : les commerciaux qui ont lancé une tournée puis sont partis, pour leur demander pourquoi.
   commerciaux_partis: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc) && l.etat !== 'payant',
+  // La version Entreprise (stratégie, rang 1 ; fondateur, 27/12) : les responsables commerciaux, pour trouver une équipe.
+  responsables: (l) => l.role === 'sales_director',
 };
 // EW-104 : « commerciaux actifs » vise ce que son texte suppose, quelqu'un qui tourne en ce moment. Seuils réglés ensuite
 // sur le rejeu de la vraie base (cadrage hephaistos research/etudes/cadrage-iris-email-contre-statut-2026-12-09.md).
@@ -46,11 +48,11 @@ const FILTRES_USAGE = {
     && t - new Date(`${u.dernier_jour}T12:00:00Z`).getTime() > 30 * JOUR,
 };
 // Les filtres qui écartent qui a reçu un e-mail d'Iris depuis peu (en jours).
-const SANS_EMAIL_DEPUIS = { commerciaux_partis: 14 };
+const SANS_EMAIL_DEPUIS = { commerciaux_partis: 14, responsables: 45 };
 // Les filtres qui n'écrivent pas à qui a déjà répondu (fondateur, 08/12, EW-98) : ni à qui a rempli le questionnaire
 // de départ de l'app (fiche users, sinon Mixpanel par usageDe), ni à qui a répondu à un e-mail d'Iris (fiche, message
 // reçu, membre d'une campagne). La porte le relit avant l'envoi (envoi.mjs, envoyerAction).
-export const SANS_REPONSE = new Set(['commerciaux_partis']);
+export const SANS_REPONSE = new Set(['commerciaux_partis', 'responsables']);
 export const CHAMPS_QUESTIONNAIRE = ['churn_survey_reason', 'churn_survey_answered_at'];
 export const aReponduQuestionnaire = (u) => Boolean(u?.churn_survey_reason || u?.churn_survey_answered_at);
 
