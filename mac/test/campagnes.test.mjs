@@ -613,3 +613,45 @@ test('les responsables commerciaux : seulement eux, ni tests, ni qui a répondu,
     assert.doesNotMatch(`${t.sujet} ${t.corps}`, /—|https?:|%|€/);
   }
 });
+
+// Relecture du 27/12 : une réponse arrivée après la préparation arrête l'envoi ; qui attend un e-mail d'une autre
+// campagne n'est pas visé ; la relance vise les envoyés sans réponse de la première campagne.
+test('les responsables : réponse après la préparation, autre campagne en attente, puis relance des seuls envoyés sans réponse', async () => {
+  const { CAMPAGNE_RESPONSABLES, CAMPAGNE_RELANCE, TEXTES_RELANCE } = await import('../campagne-responsables.mjs');
+  const r = (n) => ({ id: `r${n}@exemple.fr`, locale: 'fr', role: 'sales_director' });
+  let t = T0;
+  const db = baseEnMemoire({ users: [r(1), r(2), r(3), r(4)], crm_reglages: [REGLAGES],
+    crm_actions: [{ id: 'campagne__x__vieille', type: 'campagne', campagne_id: 'vieille', user_id: 'r4@exemple.fr', statut: 'reportee' }] });
+  const envoyes = [];
+  const maintenant = () => t;
+  const porte = porteEnvoi({ db, maintenant, lireRevenueCat: async () => ({}), envoyerResend: async (m) => { envoyes.push(m); return { id: 'r' }; } });
+  const c = campagnes(db, { porte, maintenant });
+  const id = await c.creer(CAMPAGNE_RESPONSABLES);
+  assert.deepEqual(await c.preparer(id), { membres: 3 }); // r4 attend déjà un e-mail d'une autre campagne
+  assert.equal((await c.apercu(id)).membres, 3); // ses propres actions prêtes ne l'écartent pas
+  // r2 répond par Gmail entre la préparation et l'envoi.
+  await db.creer('crm_messages', 'g1', { cle: cleUtilisateur('r2@exemple.fr'), user_id: 'r2@exemple.fr', sens: 'recu', source: 'gmail', le: T0.toISOString() });
+  const envoi = await c.envoyer(id);
+  assert.equal(envoi.envoyes, 2);
+  assert.deepEqual(envoyes.map((m) => m.to).sort(), ['r1@exemple.fr', 'r3@exemple.fr']);
+  // Le lendemain, trop tôt pour la relance.
+  t = jours(1);
+  assert.equal((await c.apercuDe(CAMPAGNE_RELANCE)).membres, 0);
+  // Une semaine plus tard, r3 a répondu : la relance ne vise que r1.
+  t = jours(7);
+  await c.repondu(id, 'r3@exemple.fr');
+  const idRelance = await c.creer(CAMPAGNE_RELANCE);
+  assert.deepEqual(await c.preparer(idRelance), { membres: 1 });
+  const relance = (await db.lister('crm_actions')).find((a) => a.campagne_id === idRelance);
+  assert.equal(relance.user_id, 'r1@exemple.fr');
+  assert.equal(relance.sujet, TEXTES_RELANCE.fr.sujet);
+  // Une seconde relance ne repart pas aux mêmes.
+  assert.equal((await c.apercuDe({ ...CAMPAGNE_RELANCE, nom: 'Autre relance' })).membres, 0);
+  assert.deepEqual(Object.keys(TEXTES_RELANCE).sort(), ['de', 'en', 'es', 'fr', 'it', 'pt']);
+  for (const x of Object.values(TEXTES_RELANCE)) {
+    assert.ok(x.sujet.length < 60);
+    assert.doesNotMatch(x.sujet, /^Re ?:/);
+    assert.match(x.corps, /\n\{\{signature\}\}$/);
+    assert.doesNotMatch(`${x.sujet} ${x.corps}`, /—|https?:|%|€/);
+  }
+});

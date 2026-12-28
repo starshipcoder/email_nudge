@@ -53,6 +53,7 @@ export const POUR_QUI = {
   'campagne:commerciaux_partis_essai': { texte: 'essai fini sans payer, plus actif', colle: (s) => ['aucun', 'parti'].includes(s.abonnement) && us('en_pause', 'endormi')(s) },
   'campagne:commerciaux_partis': { texte: 'pas payant, plus actif depuis 30 jours (au moins une tournée)', colle: (s) => s.abonnement !== 'payant' && us('endormi')(s) },
   'campagne:responsables': { texte: 'a essayé l’app, quel que soit son usage depuis', colle: () => true },
+  'campagne:responsables_relance': { texte: 'a reçu l’e-mail aux responsables sans répondre', colle: () => true },
 };
 export const cleTexte = (e) => (['campagne', 'campagne_relance'].includes(e.type) ? `campagne:${e.filtre}` : e.type);
 const verdict = (e) => {

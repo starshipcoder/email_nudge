@@ -140,7 +140,8 @@ const REGLES = {
   // Les commerciaux partis (fondateur, 08/12, EW-98) : jamais à qui a déjà répondu, à un e-mail d'Iris (fiche, membre)
   // ou au questionnaire de départ de l'app (fiche `users`), même après la préparation de la campagne.
   deja_repondu: (p) => {
-    if (p.action?.filtre !== 'commerciaux_partis') return null;
+    // Les responsables commerciaux (27/12) aussi : une réponse arrivée après la préparation arrête l'envoi.
+    if (!['commerciaux_partis', 'responsables', 'responsables_relance'].includes(p.action?.filtre)) return null;
     // BUG-EW-25 : une réponse rangée seulement dans les messages reçus compte aussi.
     if (p.fiche?.a_repondu_le || p.membre?.statut === 'repondu' || p.recus?.length) return 'a déjà répondu';
     return p.user?.churn_survey_reason || p.user?.churn_survey_answered_at ? 'a répondu au questionnaire de départ' : null;

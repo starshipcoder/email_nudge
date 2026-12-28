@@ -150,7 +150,7 @@ export function porteEnvoi({ db, envoyerResend, lireRevenueCat, maintenant = () 
       // Gmail (qui n'écrit qu'une fiche) bloque l'autre fiche de la même adresse avant toute passe.
       const arretees = await adressesArretees(db, await db.lister('crm_fiches'));
       // EW-98 : le membre se relit aussi pour une campagne aux commerciaux partis (« a déjà répondu »).
-      const membre = action.type === 'campagne_relance' || (action.type === 'campagne' && action.filtre === 'commerciaux_partis') ? await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`) : undefined;
+      const membre = action.type === 'campagne_relance' || (action.type === 'campagne' && ['commerciaux_partis', 'responsables', 'responsables_relance'].includes(action.filtre)) ? await db.lire('crm_membres', `${action.campagne_id}__${cleUtilisateur(action.user_id)}`) : undefined;
       // BUG-EW-25 : une réponse rangée seulement dans les messages reçus (relais Gmail) arrête aussi la campagne et sa relance ;
       // le public de la campagne se relit ici, juste avant l'envoi, pas une fois pour tout le lot.
       const recus = membre !== undefined ? await recusDe(db, action.user_id) : undefined;

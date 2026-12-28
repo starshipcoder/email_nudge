@@ -28,6 +28,8 @@ export const FILTRES_CAMPAGNE = {
   commerciaux_partis: (l) => ['field_sales', 'sales_director'].includes(l.role) && Boolean(l.rc) && l.etat !== 'payant',
   // La version Entreprise (stratégie, rang 1 ; fondateur, 27/12) : les responsables commerciaux, pour trouver une équipe.
   responsables: (l) => l.role === 'sales_director',
+  // Sa relance : les membres de la campagne aux responsables qui ont reçu l'e-mail et n'ont pas répondu (concernes).
+  responsables_relance: (l) => l.role === 'sales_director',
 };
 // EW-104 : « commerciaux actifs » vise ce que son texte suppose, quelqu'un qui tourne en ce moment. Seuils réglés ensuite
 // sur le rejeu de la vraie base (cadrage hephaistos research/etudes/cadrage-iris-email-contre-statut-2026-12-09.md).
@@ -52,7 +54,12 @@ const SANS_EMAIL_DEPUIS = { commerciaux_partis: 14, responsables: 45 };
 // Les filtres qui n'écrivent pas à qui a déjà répondu (fondateur, 08/12, EW-98) : ni à qui a rempli le questionnaire
 // de départ de l'app (fiche users, sinon Mixpanel par usageDe), ni à qui a répondu à un e-mail d'Iris (fiche, message
 // reçu, membre d'une campagne). La porte le relit avant l'envoi (envoi.mjs, envoyerAction).
-export const SANS_REPONSE = new Set(['commerciaux_partis', 'responsables']);
+export const SANS_REPONSE = new Set(['commerciaux_partis', 'responsables', 'responsables_relance']);
+// Les filtres qui n'écrivent pas à qui attend déjà un e-mail d'une autre campagne (prêt ou reporté) : deux e-mails d'Iris
+// à la suite (relecture du 27/12).
+const SANS_AUTRE_CAMPAGNE = new Set(['responsables', 'responsables_relance']);
+// La relance des responsables vise les membres envoyés depuis 7 jours au moins, sans réponse, de la campagne `responsables`.
+export const RELANCE_RESPONSABLES_JOURS = 7;
 export const CHAMPS_QUESTIONNAIRE = ['churn_survey_reason', 'churn_survey_answered_at'];
 export const aReponduQuestionnaire = (u) => Boolean(u?.churn_survey_reason || u?.churn_survey_answered_at);
 
@@ -69,6 +76,8 @@ const RELECTURE_ETAT = {
   commerciaux_partis_essai: (l) => (commercial(l) ? null : 'plus commercial'),
   // EW-98 : le texte suppose quelqu'un parti, qui ne paie pas.
   commerciaux_partis: (l) => (!commercial(l) ? 'plus commercial' : l.etat === 'payant' ? 'payant' : null),
+  responsables: (l) => (l.role === 'sales_director' ? null : 'plus responsable commercial'),
+  responsables_relance: (l) => (l.role === 'sales_director' ? null : 'plus responsable commercial'),
 };
 const RELECTURE_USAGE = {
   commerciaux_actifs: (u, t) => {
@@ -181,6 +190,23 @@ export function campagnes(db, { porte, maintenant = () => new Date(), usageDe = 
         if (questionnaire.has(l.id)) { ecartes.questionnaire += 1; return false; }
         return true;
       });
+    }
+    if (SANS_AUTRE_CAMPAGNE.has(c.filtre)) {
+      const enAttente = new Set((await db.lister('crm_actions')).filter((a) => ['campagne', 'campagne_relance'].includes(a.type)
+        && ['prete', 'reportee'].includes(a.statut) && a.user_id && a.campagne_id !== c.id).map((a) => cleUtilisateur(a.user_id)));
+      lignes = lignes.filter((l) => !enAttente.has(cleUtilisateur(l.id)));
+    }
+    if (c.filtre === 'responsables_relance') {
+      // La première campagne se retrouve par son filtre, pas par son nom ; une relance ne repart pas à qui l'a déjà eue ;
+      // elle attend RELANCE_RESPONSABLES_JOURS après l'envoi (relecture du 27/12).
+      const camps = await db.lister('crm_campagnes');
+      const premiere = new Set(camps.filter((x) => x.filtre === 'responsables').map((x) => x.id));
+      const relances = new Set(camps.filter((x) => x.filtre === 'responsables_relance' && x.id !== c.id).map((x) => x.id));
+      const membres = await db.lister('crm_membres');
+      const dejaRelances = new Set(membres.filter((m) => relances.has(m.campagne_id) && m.user_id).map((m) => cleUtilisateur(m.user_id)));
+      const envoyes = new Set(membres.filter((m) => premiere.has(m.campagne_id) && m.statut === 'envoye' && m.user_id && m.envoye_le
+        && t - new Date(m.envoye_le).getTime() >= RELANCE_RESPONSABLES_JOURS * JOUR).map((m) => cleUtilisateur(m.user_id)));
+      lignes = lignes.filter((l) => envoyes.has(cleUtilisateur(l.id)) && !dejaRelances.has(cleUtilisateur(l.id)));
     }
     const delai = SANS_EMAIL_DEPUIS[c.filtre];
     if (delai) {
